@@ -1,20 +1,10 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { createPublicClient, http } from "viem";
-import { baseSepolia } from "viem/chains";
 import { getAccountTransactions, type HederaTransaction } from "@/lib/hedera";
 import { ACTION_TYPE_LABELS, AGENT_HAVEN_NFT_ABI, BASE_RELAY_ABI, CONTRACTS } from "@/lib/contracts";
-
-const RPC = process.env.NEXT_PUBLIC_BASE_SEPOLIA_RPC || "https://sepolia.base.org";
-
-function getClient() {
-    return createPublicClient({
-        chain: baseSepolia,
-        transport: http(RPC),
-        batch: { multicall: true },
-    });
-}
+import { isConfiguredAddress } from "@/lib/env";
+import { getBaseSepoliaClient } from "@/lib/agentFetcher";
 
 export interface LiveAction {
     id: string;
@@ -68,27 +58,27 @@ async function fetchHederaActions(): Promise<LiveAction[]> {
     }
 }
 
-const isConfiguredAddress = (value: string) =>
-    value.length === 42 && !/^0x0{39}[0-9a-fA-F]$/.test(value) && !/^0x0+$/.test(value);
-
-async function fetchBaseRelayAgentActions(): Promise<LiveAction[]> {
+async function fetchBaseRelayAgentActions(targetAgentId?: number): Promise<LiveAction[]> {
     if (!isConfiguredAddress(CONTRACTS.baseRelay) || !isConfiguredAddress(CONTRACTS.agentHavenNFT)) {
         return [];
     }
 
     try {
-        const client = getClient();
+        const client = getBaseSepoliaClient();
 
-        const total = await client.readContract({
-            address: CONTRACTS.agentHavenNFT,
-            abi: AGENT_HAVEN_NFT_ABI,
-            functionName: "totalAgents",
-        });
-
-        const totalAgents = Number(total);
-        if (!totalAgents) return [];
-
-        const ids = Array.from({ length: totalAgents }, (_, i) => i + 1);
+        let ids: number[];
+        if (targetAgentId) {
+            ids = [targetAgentId];
+        } else {
+            const total = await client.readContract({
+                address: CONTRACTS.agentHavenNFT,
+                abi: AGENT_HAVEN_NFT_ABI,
+                functionName: "totalAgents",
+            });
+            const totalAgents = Number(total);
+            if (!totalAgents) return [];
+            ids = Array.from({ length: totalAgents }, (_, i) => i + 1);
+        }
 
         const calls = ids.flatMap((id) => [
             { address: CONTRACTS.baseRelay, abi: BASE_RELAY_ABI, functionName: "getAgentStats" as const, args: [BigInt(id)] },
@@ -161,7 +151,7 @@ export function useLiveActions(agentId?: number, maxActions: number = 50) {
         async function load() {
             const [hederaActions, baseActions] = await Promise.allSettled([
                 fetchHederaActions(),
-                fetchBaseRelayAgentActions(),
+                fetchBaseRelayAgentActions(agentId),
             ]);
 
             if (cancelled) return;
@@ -186,7 +176,7 @@ export function useLiveActions(agentId?: number, maxActions: number = 50) {
             try {
                 const [hederaActions, baseActions] = await Promise.all([
                     fetchHederaActions(),
-                    fetchBaseRelayAgentActions(),
+                    fetchBaseRelayAgentActions(agentId),
                 ]);
 
                 const merged = [...baseActions, ...hederaActions]

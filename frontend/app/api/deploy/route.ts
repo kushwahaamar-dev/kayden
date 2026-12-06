@@ -2,23 +2,9 @@ import { createPublicClient, createWalletClient, http, parseEventLogs } from "vi
 import { privateKeyToAccount } from "viem/accounts";
 import { baseSepolia } from "viem/chains";
 import { NextResponse } from "next/server";
-import { isAddress } from "viem";
+import { normalizeAddress, normalizePrivateKey } from "@/lib/env";
 
 const RPC = process.env.NEXT_PUBLIC_BASE_SEPOLIA_RPC || "https://sepolia.base.org";
-function normalizePrivateKey(raw: string | undefined): `0x${string}` | null {
-    if (!raw) return null;
-    // Vercel env values can include trailing newlines or pasted quotes.
-    const cleaned = raw.trim().replace(/^['"]|['"]$/g, "");
-    if (!/^0x[0-9a-fA-F]{64}$/.test(cleaned)) return null;
-    return cleaned as `0x${string}`;
-}
-
-function normalizeAddress(raw: string | undefined): `0x${string}` | null {
-    if (!raw) return null;
-    const cleaned = raw.trim().replace(/^['"]|['"]$/g, "");
-    if (!isAddress(cleaned)) return null;
-    return cleaned as `0x${string}`;
-}
 
 const MINT_ABI = [
     {

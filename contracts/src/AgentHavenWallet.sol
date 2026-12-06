@@ -34,7 +34,6 @@ contract AgentHavenWallet {
     address public owner;
     address public entryPoint;
     address public agentTBA;       // The TBA this wallet serves
-    uint256 public nonce;
 
     // ═══════════════════════════════════════════════════════════════════
     //                           EVENTS
@@ -49,7 +48,6 @@ contract AgentHavenWallet {
 
     error OnlyEntryPoint();
     error OnlyOwner();
-    error InvalidSignature();
     error ExecutionFailed();
 
     // ═══════════════════════════════════════════════════════════════════
@@ -74,6 +72,8 @@ contract AgentHavenWallet {
     /// @param _owner The wallet owner (agent deployer)
     /// @param _agentTBA Associated Token Bound Account
     constructor(address _entryPoint, address _owner, address _agentTBA) {
+        require(_entryPoint != address(0), "AgentWallet: zero entryPoint");
+        require(_owner != address(0), "AgentWallet: zero owner");
         entryPoint = _entryPoint;
         owner = _owner;
         agentTBA = _agentTBA;
@@ -102,7 +102,7 @@ contract AgentHavenWallet {
         (bytes32 r, bytes32 s, uint8 v) = _splitSignature(userOp.signature);
         address recovered = ecrecover(ethSignedHash, v, r, s);
 
-        if (recovered != owner) {
+        if (recovered == address(0) || recovered != owner) {
             return 1; // SIG_VALIDATION_FAILED
         }
 
@@ -133,13 +133,17 @@ contract AgentHavenWallet {
         uint256[] calldata values,
         bytes[] calldata calldatas
     ) external onlyOwner returns (bytes[] memory results) {
-        require(targets.length == values.length && values.length == calldatas.length, "AgentWallet: length mismatch");
-        results = new bytes[](targets.length);
-        for (uint256 i = 0; i < targets.length; i++) {
+        uint256 len = targets.length;
+        require(len == values.length && len == calldatas.length, "AgentWallet: length mismatch");
+        results = new bytes[](len);
+        for (uint256 i = 0; i < len;) {
             bool success;
             (success, results[i]) = targets[i].call{value: values[i]}(calldatas[i]);
             if (!success) revert ExecutionFailed();
             emit WalletExecuted(targets[i], values[i], calldatas[i]);
+            unchecked {
+                ++i;
+            }
         }
     }
 

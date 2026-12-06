@@ -74,7 +74,7 @@ contract AgentHavenPaymaster {
     /// @dev Called by EntryPoint. Checks agent has sufficient deposit.
     function validatePaymasterUserOp(
         IEntryPointPaymaster.PackedUserOperation calldata userOp,
-        bytes32 userOpHash,
+        bytes32,
         uint256 maxCost
     ) external returns (bytes memory context, uint256 validationData) {
         require(msg.sender == entryPoint, "Paymaster: only entrypoint");
@@ -97,26 +97,27 @@ contract AgentHavenPaymaster {
     /// @notice Post-operation handler
     /// @dev Called by EntryPoint after UserOp execution. Refunds unused gas.
     function postOp(
-        uint8 mode,
+        uint8,
         bytes calldata context,
         uint256 actualGasCost,
-        uint256 actualUserOpFeePerGas
+        uint256
     ) external {
         require(msg.sender == entryPoint, "Paymaster: only entrypoint");
 
         (uint256 agentId, uint256 maxCost) = abi.decode(context, (uint256, uint256));
 
-        // Refund unused gas
-        uint256 refund = maxCost - actualGasCost;
+        // Clamp charged gas to maxCost to prevent underflow
+        uint256 charged = actualGasCost > maxCost ? maxCost : actualGasCost;
+        uint256 refund = maxCost - charged;
         if (refund > 0) {
             agentDeposits[agentId] += refund;
         }
 
         // Track sponsorship
-        totalGasSponsored[agentId] += actualGasCost;
-        totalSponsored += actualGasCost;
+        totalGasSponsored[agentId] += charged;
+        totalSponsored += charged;
 
-        emit GasSponsored(agentId, actualGasCost, agentDeposits[agentId]);
+        emit GasSponsored(agentId, charged, agentDeposits[agentId]);
     }
 
     // ═══════════════════════════════════════════════════════════════════
@@ -141,18 +142,26 @@ contract AgentHavenPaymaster {
 
     /// @notice Batch deposit for multiple agents
     function batchDeposit(uint256[] calldata agentIds, uint256[] calldata amounts) external payable {
-        require(agentIds.length == amounts.length, "Paymaster: length mismatch");
+        uint256 len = agentIds.length;
+        require(len == amounts.length, "Paymaster: length mismatch");
         uint256 totalAmount;
-        for (uint256 i = 0; i < agentIds.length; i++) {
-            agentDeposits[agentIds[i]] += amounts[i];
-            totalAmount += amounts[i];
-            if (!verifiedAgents[agentIds[i]]) {
-                verifiedAgents[agentIds[i]] = true;
-                emit AgentVerified(agentIds[i]);
+        for (uint256 i = 0; i < len;) {
+            uint256 amount = amounts[i];
+            require(amount > 0, "Paymaster: zero deposit");
+            uint256 agentId = agentIds[i];
+            uint256 newBalance = agentDeposits[agentId] + amount;
+            agentDeposits[agentId] = newBalance;
+            totalAmount += amount;
+            if (!verifiedAgents[agentId]) {
+                verifiedAgents[agentId] = true;
+                emit AgentVerified(agentId);
             }
-            emit AgentFunded(agentIds[i], amounts[i], agentDeposits[agentIds[i]]);
+            emit AgentFunded(agentId, amount, newBalance);
+            unchecked {
+                ++i;
+            }
         }
-        require(msg.value >= totalAmount, "Paymaster: insufficient value");
+        require(msg.value == totalAmount, "Paymaster: exact value required");
         totalDeposits += totalAmount;
     }
 
@@ -189,7 +198,10 @@ contract AgentHavenPaymaster {
 
     function withdrawAdmin(address payable to, uint256 amount) external {
         require(msg.sender == admin, "Paymaster: not admin");
-        require(amount <= address(this).balance, "Paymaster: insufficient balance");
+        require(to != address(0), "Paymaster: zero address");
+        uint256 committed = totalDeposits - totalSponsored;
+        uint256 surplus = address(this).balance > committed ? address(this).balance - committed : 0;
+        require(amount <= surplus, "Paymaster: exceeds surplus");
         (bool success,) = to.call{value: amount}("");
         require(success, "Paymaster: transfer failed");
         emit Withdrawn(to, amount);

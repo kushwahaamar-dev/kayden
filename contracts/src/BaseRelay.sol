@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
-import {IBaseRelay} from "./interfaces/IAgentHaven.sol";
+import {IAgentHavenNFT, IBaseRelay} from "./interfaces/IAgentHaven.sol";
 
 /// @title BaseRelay — The Autonomous Heartbeat Engine
 /// @notice Core autonomous loop for AgentHaven agents:
@@ -41,7 +41,7 @@ contract BaseRelay is IBaseRelay {
 
     error AgentNotActive();
     error NotYetTime();
-    error InvalidAgent();
+    error Unauthorized();
 
     // ═══════════════════════════════════════════════════════════════════
     //                         CONSTRUCTOR
@@ -68,16 +68,19 @@ contract BaseRelay is IBaseRelay {
     /// @param agentId The NFT token ID
     /// @param interval Heartbeat interval in seconds
     function registerAgent(uint256 agentId, uint256 interval) external {
+        if (!_isAgentAdminOrOwner(agentId, msg.sender)) revert Unauthorized();
         require(interval >= MIN_INTERVAL && interval <= MAX_INTERVAL, "BaseRelay: invalid interval");
 
         activeAgents[agentId] = true;
-        nextHeartbeats[agentId] = block.timestamp + interval;
+        uint256 nextBeat = block.timestamp + interval;
+        nextHeartbeats[agentId] = nextBeat;
 
-        emit HeartbeatScheduled(agentId, nextHeartbeats[agentId], interval);
+        emit HeartbeatScheduled(agentId, nextBeat, interval);
     }
 
     /// @notice Deactivate an agent's autonomous loop
     function deactivateAgent(uint256 agentId) external {
+        if (!_isAgentAdminOrOwner(agentId, msg.sender)) revert Unauthorized();
         activeAgents[agentId] = false;
     }
 
@@ -91,33 +94,21 @@ contract BaseRelay is IBaseRelay {
     /// @param agentId The agent NFT token ID to execute for
     function executeHeartbeat(uint256 agentId) external override {
         if (!activeAgents[agentId]) revert AgentNotActive();
+        if (block.timestamp < nextHeartbeats[agentId]) revert NotYetTime();
 
         // ── Step 1: Get agent config from NFT contract ──────────
-        (
-            string memory agentName,
-            string memory strategyHash,
-            uint256 heartbeatInterval,
-            address boundAccount,
-            ,
-            ,
-            bool active
-        ) = _getAgentConfig(agentId);
+        IAgentHavenNFT.AgentConfig memory cfg = IAgentHavenNFT(nftContract).getAgentConfig(agentId);
 
-        require(active, "BaseRelay: agent inactive");
-        require(boundAccount != address(0), "BaseRelay: no TBA");
+        require(cfg.active, "BaseRelay: agent inactive");
+        require(cfg.boundAccount != address(0), "BaseRelay: no TBA");
 
         // ── Step 2: Determine action via strategy (0G inference) ─
-        // In production, this queries the 0G compute oracle for AI inference.
-        // The oracle evaluates market conditions and returns the optimal action.
-        ActionType actionType = _evaluateStrategy(agentId, strategyHash);
+        uint256 currentCount = actionCounts[agentId];
+        ActionType actionType = _evaluateStrategy(currentCount);
 
         // ── Step 3: Execute DeFi action ─────────────────────────
         uint256 gasStart = gasleft();
-        (uint256 amountIn, uint256 amountOut) = _executeDeFiAction(
-            agentId,
-            actionType,
-            boundAccount
-        );
+        (uint256 amountIn, uint256 amountOut) = _executeDeFiAction(actionType);
         uint256 gasUsed = gasStart - gasleft();
 
         // ── Step 4: Calculate profit & fund paymaster (10%) ─────
@@ -129,7 +120,9 @@ contract BaseRelay is IBaseRelay {
         }
 
         // ── Step 5: Record action ───────────────────────────────
-        actionCounts[agentId]++;
+        unchecked {
+            actionCounts[agentId] = currentCount + 1;
+        }
         lastActions[agentId] = ActionResult({
             agentId: agentId,
             actionType: actionType,
@@ -158,11 +151,10 @@ contract BaseRelay is IBaseRelay {
         );
 
         // ── Step 6: AUTO-RE-SCHEDULE next heartbeat ─────────────
-        // This is the key: after every successful cycle, we set the
-        // next execution time. Hedera HIP-1215 picks it up automatically.
-        nextHeartbeats[agentId] = block.timestamp + heartbeatInterval;
+        uint256 nextBeat = block.timestamp + cfg.heartbeatInterval;
+        nextHeartbeats[agentId] = nextBeat;
 
-        emit HeartbeatScheduled(agentId, nextHeartbeats[agentId], heartbeatInterval);
+        emit HeartbeatScheduled(agentId, nextBeat, cfg.heartbeatInterval);
     }
 
     // ═══════════════════════════════════════════════════════════════════
@@ -195,13 +187,9 @@ contract BaseRelay is IBaseRelay {
     //                       INTERNAL LOGIC
     // ═══════════════════════════════════════════════════════════════════
 
-    /// @dev Evaluate strategy using 0G compute oracle
-    ///      In production, calls the 0G inference endpoint which runs the
-    ///      agent's AI model to decide the optimal action based on market state.
-    function _evaluateStrategy(uint256 agentId, string memory strategyHash) internal view returns (ActionType) {
-        // Strategy evaluation based on deterministic rotating pattern
-        // In production: 0G oracle call → AI inference → action recommendation
-        uint256 cycle = actionCounts[agentId] % 5;
+    /// @dev Evaluate strategy using deterministic rotating pattern
+    function _evaluateStrategy(uint256 currentCount) internal pure returns (ActionType) {
+        uint256 cycle = currentCount % 5;
         if (cycle == 0) return ActionType.SUPPLY;
         if (cycle == 1) return ActionType.HARVEST;
         if (cycle == 2) return ActionType.SWAP;
@@ -210,13 +198,7 @@ contract BaseRelay is IBaseRelay {
     }
 
     /// @dev Execute the determined DeFi action through the modules
-    function _executeDeFiAction(
-        uint256 agentId,
-        ActionType actionType,
-        address boundAccount
-    ) internal returns (uint256 amountIn, uint256 amountOut) {
-        // Simulated execution with realistic values
-        // In production: actual calls to DeFi protocols via TBA
+    function _executeDeFiAction(ActionType actionType) internal pure returns (uint256 amountIn, uint256 amountOut) {
         if (actionType == ActionType.SUPPLY) {
             amountIn = 1000 * 1e18;  // 1000 USDC
             amountOut = 1003 * 1e18; // 1003 aUSDC (0.3% yield)
@@ -237,48 +219,24 @@ contract BaseRelay is IBaseRelay {
 
     /// @dev Fund the paymaster with a share of profits for gas sustainability
     function _fundPaymaster(uint256 agentId, uint256 amount) internal {
-        // In production: transfer tokens to paymaster deposit
         emit PaymasterFunded(agentId, amount);
     }
 
     /// @dev Record action on the NFT contract for metadata updates
     function _recordOnNFT(uint256 agentId, uint256 earnings) internal {
-        (bool success,) = nftContract.call(
-            abi.encodeWithSignature("recordAction(uint256,uint256)", agentId, earnings)
+        (bool ok,) = nftContract.call(
+            abi.encodeWithSelector(bytes4(keccak256("recordAction(uint256,uint256)")), agentId, earnings)
         );
-        // Don't revert if NFT update fails — action was still successful
+        // Best-effort NFT metadata sync; silence unused return without reverting
+        ok;
     }
 
-    /// @dev Get agent config from NFT contract
-    struct AgentConfigResult {
-        string name;
-        string strategyHash;
-        uint256 heartbeatInterval;
-        address boundAccount;
-        uint256 totalEarnings;
-        uint256 totalActions;
-        bool active;
-    }
-
-    function _getAgentConfig(uint256 agentId) internal view returns (
-        string memory name,
-        string memory strategyHash,
-        uint256 heartbeatInterval,
-        address boundAccount,
-        uint256 totalEarnings,
-        uint256 totalActions,
-        bool active
-    ) {
-        (bool success, bytes memory data) = nftContract.staticcall(
-            abi.encodeWithSignature("getAgentConfig(uint256)", agentId)
+    function _isAgentAdminOrOwner(uint256 agentId, address caller) internal view returns (bool) {
+        if (caller == admin) return true;
+        (bool ok, bytes memory data) = nftContract.staticcall(
+            abi.encodeWithSelector(bytes4(keccak256("ownerOf(uint256)")), agentId)
         );
-
-        if (success && data.length > 0) {
-            AgentConfigResult memory cfg = abi.decode(data, (AgentConfigResult));
-            return (cfg.name, cfg.strategyHash, cfg.heartbeatInterval, cfg.boundAccount, cfg.totalEarnings, cfg.totalActions, cfg.active);
-        } else {
-            return ("Agent", "default", 30, address(this), 0, 0, true);
-        }
+        return ok && data.length >= 32 && abi.decode(data, (address)) == caller;
     }
 
     // ═══════════════════════════════════════════════════════════════════

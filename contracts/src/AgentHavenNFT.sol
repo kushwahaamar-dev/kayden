@@ -54,16 +54,6 @@ contract AgentHavenNFT is IAgentHavenNFT {
         _;
     }
 
-    modifier onlyAuthorized(uint256 tokenId) {
-        require(
-            msg.sender == _owners[tokenId] ||
-            msg.sender == baseRelay ||
-            msg.sender == _agents[tokenId].boundAccount,
-            "AgentHavenNFT: unauthorized"
-        );
-        _;
-    }
-
     // ═══════════════════════════════════════════════════════════════════
     //                           CONSTRUCTOR
     // ═══════════════════════════════════════════════════════════════════
@@ -102,10 +92,12 @@ contract AgentHavenNFT is IAgentHavenNFT {
         require(bytes(_name).length > 0, "AgentHavenNFT: empty name");
         require(bytes(_strategyHash).length > 0, "AgentHavenNFT: empty strategy");
 
-        tokenId = ++_tokenIdCounter;
+        unchecked {
+            tokenId = ++_tokenIdCounter;
+            _balances[msg.sender]++;
+        }
 
         _owners[tokenId] = msg.sender;
-        _balances[msg.sender]++;
 
         _agents[tokenId] = AgentConfig({
             name: _name,
@@ -133,6 +125,8 @@ contract AgentHavenNFT is IAgentHavenNFT {
             msg.sender == owner || msg.sender == tbaRegistry,
             "AgentHavenNFT: unauthorized TBA set"
         );
+        require(_owners[tokenId] != address(0), "AgentHavenNFT: nonexistent");
+        require(tba != address(0), "AgentHavenNFT: zero address");
         _agents[tokenId].boundAccount = tba;
     }
 
@@ -142,12 +136,14 @@ contract AgentHavenNFT is IAgentHavenNFT {
     }
 
     function updateStrategy(uint256 tokenId, string calldata newStrategyHash) external override onlyTokenOwner(tokenId) {
+        require(bytes(newStrategyHash).length > 0, "AgentHavenNFT: empty strategy");
         _agents[tokenId].strategyHash = newStrategyHash;
         _iNFTData[tokenId] = abi.encode(newStrategyHash, _agents[tokenId].heartbeatInterval, block.timestamp);
         emit AgentConfigUpdated(tokenId, newStrategyHash);
     }
 
     function deactivateAgent(uint256 tokenId) external override onlyTokenOwner(tokenId) {
+        require(_agents[tokenId].active, "AgentHavenNFT: already inactive");
         _agents[tokenId].active = false;
         emit AgentDeactivated(tokenId);
     }
@@ -155,7 +151,10 @@ contract AgentHavenNFT is IAgentHavenNFT {
     /// @notice Records an action execution — called by BaseRelay
     function recordAction(uint256 tokenId, uint256 earnings) external {
         require(msg.sender == baseRelay, "AgentHavenNFT: only relay");
-        _agents[tokenId].totalActions++;
+        require(_owners[tokenId] != address(0), "AgentHavenNFT: nonexistent");
+        unchecked {
+            _agents[tokenId].totalActions++;
+        }
         _agents[tokenId].totalEarnings += earnings;
     }
 
@@ -199,6 +198,7 @@ contract AgentHavenNFT is IAgentHavenNFT {
 
     function approve(address to, uint256 tokenId) external {
         address tokenOwner = _owners[tokenId];
+        require(tokenOwner != address(0), "AgentHavenNFT: nonexistent");
         require(msg.sender == tokenOwner || _operatorApprovals[tokenOwner][msg.sender], "AgentHavenNFT: unauthorized");
         _tokenApprovals[tokenId] = to;
         emit Approval(tokenOwner, to, tokenId);
@@ -210,7 +210,7 @@ contract AgentHavenNFT is IAgentHavenNFT {
     }
 
     function transferFrom(address from, address to, uint256 tokenId) external {
-        require(_owners[tokenId] == from, "AgentHavenNFT: not owner");
+        require(from != address(0) && _owners[tokenId] == from, "AgentHavenNFT: not owner");
         require(
             msg.sender == from ||
             _tokenApprovals[tokenId] == msg.sender ||
@@ -219,9 +219,11 @@ contract AgentHavenNFT is IAgentHavenNFT {
         );
         require(to != address(0), "AgentHavenNFT: zero address");
 
-        _tokenApprovals[tokenId] = address(0);
-        _balances[from]--;
-        _balances[to]++;
+        delete _tokenApprovals[tokenId];
+        unchecked {
+            _balances[from]--;
+            _balances[to]++;
+        }
         _owners[tokenId] = to;
 
         emit Transfer(from, to, tokenId);
@@ -229,7 +231,7 @@ contract AgentHavenNFT is IAgentHavenNFT {
 
     function tokenURI(uint256 tokenId) external view returns (string memory) {
         require(_owners[tokenId] != address(0), "AgentHavenNFT: nonexistent");
-        AgentConfig memory config = _agents[tokenId];
+        AgentConfig storage config = _agents[tokenId];
         // Returns a data URI with agent metadata for on-chain rendering
         return string(abi.encodePacked(
             "data:application/json;utf8,{\"name\":\"", config.name,
@@ -245,13 +247,18 @@ contract AgentHavenNFT is IAgentHavenNFT {
         if (value == 0) return "0";
         uint256 temp = value;
         uint256 digits;
-        while (temp != 0) { digits++; temp /= 10; }
-        bytes memory buffer = new bytes(digits);
-        while (value != 0) {
-            digits -= 1;
-            buffer[digits] = bytes1(uint8(48 + uint256(value % 10)));
-            value /= 10;
+        unchecked {
+            while (temp != 0) {
+                ++digits;
+                temp /= 10;
+            }
+            bytes memory buffer = new bytes(digits);
+            while (value != 0) {
+                --digits;
+                buffer[digits] = bytes1(uint8(48 + (value % 10)));
+                value /= 10;
+            }
+            return string(buffer);
         }
-        return string(buffer);
     }
 }

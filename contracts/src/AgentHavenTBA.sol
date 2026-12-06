@@ -62,6 +62,7 @@ contract AgentHavenTBA {
         address _baseRelay
     ) external {
         require(nftContract == address(0), "TBA: already initialized");
+        require(_nftContract != address(0), "TBA: zero nft");
         nftContract = _nftContract;
         tokenId = _tokenId;
         chainId = _chainId;
@@ -84,7 +85,9 @@ contract AgentHavenTBA {
     ) external payable returns (bytes memory result) {
         if (!_isAuthorized(msg.sender)) revert NotAuthorized();
 
-        state++;
+        unchecked {
+            ++state;
+        }
 
         bool success;
         (success, result) = target.call{value: value}(data);
@@ -103,18 +106,26 @@ contract AgentHavenTBA {
         bytes[] calldata calldatas
     ) external payable returns (bytes[] memory results) {
         if (!_isAuthorized(msg.sender)) revert NotAuthorized();
+        uint256 len = targets.length;
         require(
-            targets.length == values.length && values.length == calldatas.length,
+            len == values.length && len == calldatas.length,
             "TBA: array length mismatch"
         );
 
-        results = new bytes[](targets.length);
-        for (uint256 i = 0; i < targets.length; i++) {
-            state++;
+        results = new bytes[](len);
+        uint256 nextState = state;
+        for (uint256 i = 0; i < len;) {
+            unchecked {
+                ++nextState;
+            }
+            state = nextState;
             bool success;
             (success, results[i]) = targets[i].call{value: values[i]}(calldatas[i]);
             if (!success) revert ExecutionFailed();
-            emit Executed(targets[i], values[i], calldatas[i], state);
+            emit Executed(targets[i], values[i], calldatas[i], nextState);
+            unchecked {
+                ++i;
+            }
         }
     }
 
@@ -129,10 +140,11 @@ contract AgentHavenTBA {
 
     /// @notice Returns the current owner of the parent NFT
     function owner() public view returns (address) {
+        if (block.chainid != chainId || nftContract == address(0)) return address(0);
         (bool success, bytes memory data) = nftContract.staticcall(
             abi.encodeWithSignature("ownerOf(uint256)", tokenId)
         );
-        if (!success) return address(0);
+        if (!success || data.length < 32) return address(0);
         return abi.decode(data, (address));
     }
 
@@ -156,6 +168,7 @@ contract AgentHavenTBA {
     // ═══════════════════════════════════════════════════════════════════
 
     function _isAuthorized(address caller) internal view returns (bool) {
+        if (caller == address(0)) return false;
         return caller == owner() || caller == baseRelay;
     }
 
@@ -179,23 +192,33 @@ contract AgentHavenTBARegistry {
     event AccountCreated(uint256 indexed tokenId, address indexed account);
 
     constructor(address _implementation, address _nftContract, address _baseRelay) {
+        require(_implementation != address(0), "TBARegistry: zero impl");
+        require(_nftContract != address(0), "TBARegistry: zero nft");
         implementation = _implementation;
         nftContract = _nftContract;
         baseRelay = _baseRelay;
         admin = msg.sender;
     }
 
-    /// @notice Create a TBA for a specific agent tokenId using CREATE2
+    /// @notice Create a TBA for a specific agent tokenId using EIP-1167 minimal proxy + CREATE2
     function createAccount(uint256 tokenId) external returns (address account) {
         require(accounts[tokenId] == address(0), "TBARegistry: already exists");
 
-        bytes32 salt = keccak256(abi.encodePacked(block.chainid, nftContract, tokenId));
-        bytes memory bytecode = abi.encodePacked(
-            type(AgentHavenTBA).creationCode
+        // Verify the parent NFT exists before deploying its TBA
+        (bool ownerOk, bytes memory ownerData) = nftContract.staticcall(
+            abi.encodeWithSignature("ownerOf(uint256)", tokenId)
         );
+        require(ownerOk && ownerData.length >= 32 && abi.decode(ownerData, (address)) != address(0), "TBARegistry: nonexistent token");
+
+        bytes32 salt = keccak256(abi.encodePacked(block.chainid, nftContract, tokenId));
+        address impl = implementation;
 
         assembly {
-            account := create2(0, add(bytecode, 0x20), mload(bytecode), salt)
+            let ptr := mload(0x40)
+            mstore(ptr, 0x3d602d80600a3d3981f3363d3d373d3d3d363d73000000000000000000000000)
+            mstore(add(ptr, 0x14), shl(0x60, impl))
+            mstore(add(ptr, 0x28), 0x5af43d82803e903d91602b57fd5bf30000000000000000000000000000000000)
+            account := create2(0, ptr, 0x37, salt)
         }
         require(account != address(0), "TBARegistry: deploy failed");
 

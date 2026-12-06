@@ -1,192 +1,11 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { createPublicClient, http } from "viem";
-import { baseSepolia } from "viem/chains";
 import { ACTION_TYPE_LABELS, AGENT_HAVEN_NFT_ABI, BASE_RELAY_ABI, CONTRACTS, PAYMASTER_ABI } from "@/lib/contracts";
+import { isConfiguredAddress } from "@/lib/env";
+import { fetchAllAgentsBatched, getBaseSepoliaClient, parseAgent, type AgentData } from "@/lib/agentFetcher";
 
-const RPC = process.env.NEXT_PUBLIC_BASE_SEPOLIA_RPC || "https://sepolia.base.org";
-
-function getClient() {
-    return createPublicClient({
-        chain: baseSepolia,
-        transport: http(RPC),
-        batch: { multicall: true },
-    });
-}
-
-const isPlaceholderAddress = (value: string) =>
-    /^0x0{39}[0-9a-fA-F]$/.test(value) || /^0x0+$/.test(value);
-
-const isConfiguredAddress = (value: string) =>
-    value.length === 42 && !isPlaceholderAddress(value);
-
-export interface AgentData {
-    id: number;
-    name: string;
-    strategyHash: string;
-    heartbeatInterval: number;
-    boundAccount: string;
-    totalEarnings: number;
-    totalActions: number;
-    active: boolean;
-    nextHeartbeat: number;
-    lastActionType: string;
-    paymasterDeposit: number;
-    verified: boolean;
-    earningsHistory: { amount: number }[];
-}
-
-function buildEarningsHistory(baseEarnings: number, totalActions: number, points: number = 24): { amount: number }[] {
-    if (baseEarnings <= 0 || totalActions <= 0) return [];
-    const perAction = baseEarnings / totalActions;
-    const filled = Math.min(totalActions, points);
-    const history: { amount: number }[] = [];
-    for (let i = 0; i < filled; i++) {
-        history.push({ amount: +((i + 1) * perAction).toFixed(4) });
-    }
-    return history;
-}
-
-function parseAgent(id: number, config: any, relayStats: any, lastAction: any, pmStats: any): AgentData {
-    const relay = {
-        totalActions: 0, totalEarnings: 0, nextBeat: 0, isActive: false,
-    };
-    let lastActionType = 0;
-    let paymasterDeposit = 0;
-    let verified = false;
-
-    if (relayStats) {
-        try {
-            relay.totalActions = Number(relayStats[0]);
-            relay.totalEarnings = Number(relayStats[1]) / 1e18;
-            relay.nextBeat = Number(relayStats[2]);
-            relay.isActive = Boolean(relayStats[3]);
-        } catch { /* partial decode */ }
-    }
-    if (lastAction) {
-        try { lastActionType = Number(lastAction.actionType); } catch { /* */ }
-    }
-    if (pmStats) {
-        try {
-            paymasterDeposit = Number(pmStats[0]) / 1e18;
-            verified = Boolean(pmStats[2]);
-        } catch { /* */ }
-    }
-
-    const isActive = Boolean(config?.active) || relay.isActive;
-
-    return {
-        id,
-        name: config?.name || `Agent #${id}`,
-        strategyHash: config?.strategyHash || "unknown",
-        heartbeatInterval: Number(config?.heartbeatInterval) || 30,
-        boundAccount: config?.boundAccount || "0x0000000000000000000000000000000000000000",
-        totalEarnings: relay.totalEarnings,
-        totalActions: relay.totalActions,
-        active: isActive,
-        nextHeartbeat: relay.nextBeat,
-        lastActionType: ACTION_TYPE_LABELS[lastActionType] || "Supply",
-        paymasterDeposit,
-        verified,
-        earningsHistory: buildEarningsHistory(relay.totalEarnings, relay.totalActions),
-    };
-}
-
-async function fetchAllAgentsBatched(client: ReturnType<typeof getClient>): Promise<AgentData[]> {
-    const total = await client.readContract({
-        address: CONTRACTS.agentHavenNFT,
-        abi: AGENT_HAVEN_NFT_ABI,
-        functionName: "totalAgents",
-    });
-
-    const count = Number(total);
-    if (!count) return [];
-
-    // Show newest agents first so freshly minted agents are visible immediately.
-    const ids = Array.from({ length: count }, (_, i) => count - i);
-    const hasRelay = isConfiguredAddress(CONTRACTS.baseRelay);
-    const hasPM = isConfiguredAddress(CONTRACTS.paymaster);
-
-    const dataById = new Map<number, Record<string, any>>();
-    ids.forEach((id) => dataById.set(id, {}));
-
-    // 1) Fetch configs first. If this succeeds, agent will appear even if stats fail.
-    const configCalls = ids.map((id) => ({
-        address: CONTRACTS.agentHavenNFT,
-        abi: AGENT_HAVEN_NFT_ABI,
-        functionName: "getAgentConfig" as const,
-        args: [BigInt(id)],
-    }));
-    try {
-        const configResults = await client.multicall({ contracts: configCalls, allowFailure: true });
-        configResults.forEach((r, idx) => {
-            if (r.status === "success") dataById.get(ids[idx])!.config = r.result;
-        });
-    } catch {
-        // Fallback: sequential config reads to avoid total failure.
-        for (const id of ids) {
-            try {
-                const config = await client.readContract({
-                    address: CONTRACTS.agentHavenNFT,
-                    abi: AGENT_HAVEN_NFT_ABI,
-                    functionName: "getAgentConfig",
-                    args: [BigInt(id)],
-                });
-                dataById.get(id)!.config = config;
-            } catch { /* ignore per-agent */ }
-        }
-    }
-
-    if (hasRelay) {
-        const relayCalls = ids.flatMap((id) => ([
-            {
-                address: CONTRACTS.baseRelay,
-                abi: BASE_RELAY_ABI,
-                functionName: "getAgentStats" as const,
-                args: [BigInt(id)],
-            },
-            {
-                address: CONTRACTS.baseRelay,
-                abi: BASE_RELAY_ABI,
-                functionName: "getLastAction" as const,
-                args: [BigInt(id)],
-            },
-        ]));
-        try {
-            const relayResults = await client.multicall({ contracts: relayCalls, allowFailure: true });
-            ids.forEach((id, i) => {
-                const statsR = relayResults[i * 2];
-                const actionR = relayResults[i * 2 + 1];
-                if (statsR?.status === "success") dataById.get(id)!.relayStats = statsR.result;
-                if (actionR?.status === "success") dataById.get(id)!.lastAction = actionR.result;
-            });
-        } catch { /* keep zero defaults */ }
-    }
-
-    if (hasPM) {
-        const pmCalls = ids.map((id) => ({
-            address: CONTRACTS.paymaster,
-            abi: PAYMASTER_ABI,
-            functionName: "getAgentGasStats" as const,
-            args: [BigInt(id)],
-        }));
-        try {
-            const pmResults = await client.multicall({ contracts: pmCalls, allowFailure: true });
-            pmResults.forEach((r, idx) => {
-                if (r.status === "success") dataById.get(ids[idx])!.pmStats = r.result;
-            });
-        } catch { /* keep zero defaults */ }
-    }
-
-    const agents: AgentData[] = [];
-    for (const id of ids) {
-        const data = dataById.get(id);
-        if (!data?.config) continue;
-        agents.push(parseAgent(id, data.config, data.relayStats, data.lastAction, data.pmStats));
-    }
-    return agents;
-}
+export type { AgentData };
 
 export function useAgent(agentId?: number) {
     const [agent, setAgent] = useState<AgentData | null>(null);
@@ -200,7 +19,7 @@ export function useAgent(agentId?: number) {
         }
 
         try {
-            const client = getClient();
+            const client = getBaseSepoliaClient();
             const hasRelay = isConfiguredAddress(CONTRACTS.baseRelay);
             const hasPM = isConfiguredAddress(CONTRACTS.paymaster);
 
@@ -254,8 +73,7 @@ export function useAllAgents() {
             }
 
             try {
-                const client = getClient();
-                const loaded = await fetchAllAgentsBatched(client);
+                const loaded = await fetchAllAgentsBatched(getBaseSepoliaClient());
                 setAgents(loaded);
             } catch { /* silent */ } finally {
                 setLoading(false);
