@@ -7,12 +7,7 @@
 // Run `forge script Deploy.s.sol --rpc-url base-sepolia --broadcast` to deploy
 // Then update these addresses with the deployed contract addresses
 
-function cleanAddress(raw: string | undefined, fallback: `0x${string}`): `0x${string}` {
-    if (!raw) return fallback;
-    const cleaned = raw.trim().replace(/^['"]|['"]$/g, "");
-    if (!/^0x[0-9a-fA-F]{40}$/.test(cleaned)) return fallback;
-    return cleaned as `0x${string}`;
-}
+import { cleanAddress } from "./env";
 
 export const CONTRACTS = {
     agentHavenNFT: cleanAddress(process.env.NEXT_PUBLIC_NFT_ADDRESS, "0x0000000000000000000000000000000000000001"),
@@ -266,12 +261,4 @@ export const ACTION_TYPE_LABELS: Record<number, string> = {
     2: "Swap",
     3: "Harvest",
     4: "Rebalance",
-};
-
-export const ACTION_TYPE_COLORS: Record<number, string> = {
-    0: "text-foreground",
-    1: "text-foreground",
-    2: "text-foreground",
-    3: "text-foreground",
-    4: "text-foreground",
 };
