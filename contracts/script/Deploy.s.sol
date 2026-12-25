@@ -88,7 +88,8 @@ contract Deploy is Script {
 
         address agentTBA = tbaRegistry.createAccount(agentId);
 
-        wallet = new AgentHavenWallet(ENTRYPOINT_V07, msg.sender, agentTBA);
+        // msg.sender here is forge's default sender, not the broadcast key; the minter is the real deployer.
+        wallet = new AgentHavenWallet(ENTRYPOINT_V07, nft.ownerOf(agentId), agentTBA);
 
         relay.registerAgent(agentId, 30); // 30-second heartbeat
 
