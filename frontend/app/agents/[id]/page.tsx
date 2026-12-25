@@ -122,7 +122,6 @@ export default function AgentDetailPage() {
             </nav>
 
             <main className="max-w-7xl mx-auto px-6 py-10 space-y-10">
-                {/* Agent Header */}
                 <motion.div
                     initial={{ opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -173,7 +172,6 @@ export default function AgentDetailPage() {
                     </div>
                 </motion.div>
 
-                {/* Stats Row */}
                 <motion.div
                     variants={containerVariants}
                     initial="hidden"
@@ -221,7 +219,6 @@ export default function AgentDetailPage() {
                     </motion.div>
                 </motion.div>
 
-                {/* Heartbeat Countdown */}
                 <motion.div
                     initial={{ opacity: 0, scale: 0.98 }}
                     animate={{ opacity: 1, scale: 1 }}
@@ -233,7 +230,6 @@ export default function AgentDetailPage() {
                     />
                 </motion.div>
 
-                {/* Tabbed Content */}
                 <motion.div
                     initial={{ opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}

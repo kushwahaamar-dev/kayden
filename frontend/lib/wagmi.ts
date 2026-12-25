@@ -10,10 +10,6 @@ const enableWalletConnect =
     !!walletConnectProjectId &&
     walletConnectProjectId.length >= 20;
 
-// ═══════════════════════════════════════════════════════════════════
-// Wagmi Config
-// ═══════════════════════════════════════════════════════════════════
-
 export const config = createConfig({
     // Demo-safe setup: Base only to avoid cross-chain wallet/network confusion.
     chains: [baseSepolia],

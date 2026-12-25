@@ -150,7 +150,6 @@ export default function LandingPage() {
     return (
         <div ref={containerRef} className="min-h-screen relative overflow-hidden">
 
-            {/* ═══ Navigation ═══ */}
             <nav className="fixed top-0 left-0 right-0 z-50 border-b border-white/[0.06] bg-black/80 backdrop-blur-xl">
                 <div className="max-w-7xl mx-auto px-6 flex items-center justify-between h-16">
                     <div className="flex items-center gap-8">
@@ -185,7 +184,6 @@ export default function LandingPage() {
                 </div>
             </nav>
 
-            {/* ═══ Hero Section ═══ */}
             <motion.section
                 style={{ opacity: heroOpacity }}
                 className="relative z-10 max-w-7xl mx-auto px-6 pt-40 pb-24 proof-section"
@@ -238,7 +236,6 @@ export default function LandingPage() {
                         </div>
                     </div>
 
-                    {/* Hero Right — Live Stats */}
                     <div className="hidden lg:block">
                         <div className="collection-card p-8 space-y-6">
                             <div className="flex items-center justify-between">
@@ -275,7 +272,6 @@ export default function LandingPage() {
                 </div>
             </motion.section>
 
-            {/* ═══ Pick Your Style Section ═══ */}
             <FadeInSection className="proof-section">
                 <div className="max-w-7xl mx-auto px-6 py-20">
                     <div className="max-w-2xl mb-12">
@@ -285,7 +281,6 @@ export default function LandingPage() {
                         </p>
                     </div>
 
-                    {/* Toggle */}
                     <div className="style-toggle inline-flex mb-10">
                         {STRATEGIES.map((s, i) => (
                             <button
@@ -298,7 +293,6 @@ export default function LandingPage() {
                         ))}
                     </div>
 
-                    {/* Strategy Detail Cards */}
                     <div className="grid md:grid-cols-2 gap-8">
                         <motion.div
                             key={currentStrategy.id}
@@ -346,7 +340,6 @@ export default function LandingPage() {
                 </div>
             </FadeInSection>
 
-            {/* ═══ Holder Benefits ═══ */}
             <FadeInSection className="proof-section">
                 <div className="max-w-7xl mx-auto px-6 py-20">
                     <div className="max-w-2xl mb-16">
@@ -432,7 +425,6 @@ export default function LandingPage() {
                 </div>
             </FadeInSection>
 
-            {/* ═══ Architecture Flow ═══ */}
             <FadeInSection className="proof-section">
                 <div className="max-w-5xl mx-auto px-6 py-20 text-center">
                     <p className="text-xs font-mono text-neutral-500 uppercase tracking-[0.2em] mb-12">Execution Architecture</p>
@@ -456,7 +448,6 @@ export default function LandingPage() {
                 </div>
             </FadeInSection>
 
-            {/* ═══ Deploy CTA (Mythics equivalent) ═══ */}
             <FadeInSection>
                 <div className="cta-section">
                     <div className="max-w-7xl mx-auto px-6 py-24 flex flex-col md:flex-row items-center justify-between gap-8">
@@ -475,7 +466,6 @@ export default function LandingPage() {
                 </div>
             </FadeInSection>
 
-            {/* ═══ Footer ═══ */}
             <footer className="border-t border-white/[0.06]">
                 <div className="max-w-7xl mx-auto px-6 py-16">
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-10 mb-16">

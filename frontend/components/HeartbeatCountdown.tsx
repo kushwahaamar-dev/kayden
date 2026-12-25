@@ -61,10 +61,8 @@ export function HeartbeatCountdown({
                 </span>
             </div>
 
-            {/* Large countdown display */}
             <div className="flex items-center justify-center py-6">
                 <div className="relative">
-                    {/* Circular progress ring */}
                     <svg className="w-36 h-36 -rotate-90" viewBox="0 0 120 120">
                         <circle
                             cx="60"
@@ -102,7 +100,6 @@ export function HeartbeatCountdown({
                 </div>
             </div>
 
-            {/* Progress bar */}
             <Progress value={progress} />
             <p className="text-center text-xs text-neutral-600">
                 {secondsLeft === 0

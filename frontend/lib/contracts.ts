@@ -1,9 +1,5 @@
-// ═══════════════════════════════════════════════════════════════════
-// Contract ABIs + Deployed Addresses
 // All ABIs match the Solidity contracts in /contracts/src/
-// ═══════════════════════════════════════════════════════════════════
 
-// ── Deployed Addresses (Base Sepolia testnet) ────────────────────
 // Run `forge script Deploy.s.sol --rpc-url base-sepolia --broadcast` to deploy
 // Then update these addresses with the deployed contract addresses
 
@@ -17,8 +13,6 @@ export const CONTRACTS = {
     paymaster: cleanAddress(process.env.NEXT_PUBLIC_PAYMASTER_ADDRESS, "0x0000000000000000000000000000000000000005"),
     entryPoint: "0x0000000071727De22E5E9d8BAf0edAc6f37da032" as `0x${string}`, // ERC-4337 v0.7 canonical
 } as const;
-
-// ── KaydenNFT ABI ────────────────────────────────────────────
 
 export const AGENT_HAVEN_NFT_ABI = [
     {
@@ -108,8 +102,6 @@ export const AGENT_HAVEN_NFT_ABI = [
         ],
     },
 ] as const;
-
-// ── BaseRelay ABI ────────────────────────────────────────────────
 
 export const BASE_RELAY_ABI = [
     {
@@ -205,8 +197,6 @@ export const BASE_RELAY_ABI = [
     },
 ] as const;
 
-// ── Paymaster ABI ────────────────────────────────────────────────
-
 export const PAYMASTER_ABI = [
     {
         type: "function",
@@ -252,8 +242,6 @@ export const PAYMASTER_ABI = [
         ],
     },
 ] as const;
-
-// ── Action type labels ───────────────────────────────────────────
 
 export const ACTION_TYPE_LABELS: Record<number, string> = {
     0: "Supply",

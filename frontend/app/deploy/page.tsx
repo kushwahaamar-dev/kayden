@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 export default function DeployPage() {
     return (
         <div className="min-h-screen">
-            {/* Nav */}
             <nav className="border-b border-white/[0.06]">
                 <div className="max-w-7xl mx-auto px-6 flex items-center justify-between h-16">
                     <div className="flex items-center gap-6">

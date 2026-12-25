@@ -31,9 +31,6 @@ export const Sparkline = ({
             return `${x},${y}`;
         });
 
-        // Create a smooth curve using a simplified bezier approach if needed, 
-        // but for crypto sparklines, sharp lines often look more "accurate/raw".
-        // Here we use sharp lines.
         const pathData = `M ${points.join(" L ")}`;
 
         return { path: pathData, gradientUrl: `url(#sparkline-gradient)` };
@@ -58,7 +55,6 @@ export const Sparkline = ({
                     </filter>
                 </defs>
 
-                {/* Fill Area with Gradient */}
                 <motion.path
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
@@ -67,7 +63,6 @@ export const Sparkline = ({
                     fill={gradientUrl}
                 />
 
-                {/* Glowing Lead Line */}
                 <motion.path
                     initial={{ pathLength: 0, opacity: 0 }}
                     animate={{ pathLength: 1, opacity: 1 }}
@@ -81,7 +76,6 @@ export const Sparkline = ({
                     strokeLinejoin="round"
                 />
 
-                {/* Animated Pulsing Dot at current value */}
                 {data.length > 0 && (
                     <motion.circle
                         initial={{ scale: 0, opacity: 0 }}

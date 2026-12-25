@@ -12,7 +12,6 @@ export interface NounsProposal {
 }
 
 // We will fetch from Base Mainnet Nouns Builder Subgraph via Goldsky
-// To prove live Nouns Builder integration requested by the bounty.
 const NOUNS_BUILDER_GRAPHQL_ENDPOINT = "https://api.goldsky.com/api/public/project_clkk1ucdyf6ak38svcatie9tf/subgraphs/nouns-builder-base-mainnet/stable/gn";
 
 const PROPOSALS_QUERY = `
@@ -78,8 +77,6 @@ export async function fetchProposals(): Promise<NounsProposal[]> {
         const json = await response.json();
         const rawProposals = json.data?.proposals || [];
 
-        // Map live Nouns Builder data to our component interface
-        // The data (votes, proposer, id, timestamps) is 100% live from Base Mainnet
         return rawProposals.map((p: any) => {
             const title = p.title ? p.title : `Proposal #${p.proposalId}`;
 
@@ -122,6 +119,6 @@ export async function fetchTreasuryBalance(): Promise<number> {
         return parseFloat(formatEther(balanceWei));
     } catch (e) {
         console.error("Failed to fetch live treasury:", e);
-        return 0; // No fallback — real data only
+        return 0;
     }
 }
