@@ -10,7 +10,6 @@ import {
     Activity,
     Landmark,
     Vote,
-    Users,
     CheckCircle2,
     XCircle,
     TerminalSquare,
@@ -75,7 +74,6 @@ export default function DashboardPage() {
 
     return (
         <div className="min-h-screen">
-            {/* Nav */}
             <nav className="border-b border-white/[0.06]">
                 <div className="max-w-7xl mx-auto px-6 flex items-center justify-between h-16">
                     <div className="flex items-center gap-6">
@@ -104,7 +102,6 @@ export default function DashboardPage() {
             </nav>
 
             <main className="max-w-7xl mx-auto px-6 py-10 space-y-10">
-                {/* Protocol Stats */}
                 <motion.div
                     variants={containerVariants}
                     initial="hidden"
@@ -153,7 +150,6 @@ export default function DashboardPage() {
                     </motion.div>
                 </motion.div>
 
-                {/* Agents Grid */}
                 <motion.div
                     initial={{ opacity: 0, y: 24 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -241,14 +237,12 @@ export default function DashboardPage() {
                     )}
                 </motion.div>
 
-                {/* Proposals + Live Feed */}
                 <motion.div
                     initial={{ opacity: 0, y: 24 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.4, duration: 0.5 }}
                     className="grid lg:grid-cols-3 gap-8"
                 >
-                    {/* Nouns Builder Proposals */}
                     <div className="lg:col-span-2 space-y-6">
                         <div className="flex items-center justify-between">
                             <div>
@@ -317,7 +311,6 @@ export default function DashboardPage() {
                         </div>
                     </div>
 
-                    {/* Live Activity Feed */}
                     <div className="lg:col-span-1 space-y-6">
                         <div className="flex items-center justify-between">
                             <h2 className="text-3xl">Observer</h2>

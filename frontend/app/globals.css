@@ -46,8 +46,6 @@
     --font-display: var(--font-dm-serif), Georgia, "Times New Roman", serif;
 }
 
-/* ── Base ──────────────────────────────────────────────────────── */
-
 * {
     border-color: var(--color-border);
 }
@@ -79,12 +77,6 @@ h6 {
     font-weight: 400;
 }
 
-/* ── Moonbirds Section Pattern ────────────────────────────────── */
-
-.section-divider {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
 .proof-section {
     padding: 5rem 0;
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
@@ -93,8 +85,6 @@ h6 {
 .proof-section:last-child {
     border-bottom: none;
 }
-
-/* ── Collection Cards (Moonbirds Style) ───────────────────────── */
 
 .collection-card {
     background: #0a0a0a;
@@ -109,8 +99,6 @@ h6 {
     box-shadow: 0 20px 60px -10px rgba(0, 0, 0, 0.5);
 }
 
-/* ── Benefit Cards (Icon Grid Pattern) ────────────────────────── */
-
 .benefit-card {
     background: transparent;
     padding: 2rem;
@@ -123,8 +111,6 @@ h6 {
     background: rgba(255, 255, 255, 0.02);
     border-color: rgba(255, 255, 255, 0.06);
 }
-
-/* ── Moonbird Badge (Pill Outlines) ───────────────────────────── */
 
 .moonbird-badge {
     display: inline-flex;
@@ -146,8 +132,6 @@ h6 {
     color: #e5e5e5;
 }
 
-/* ── Glass (toned down for inner pages) ───────────────────────── */
-
 .glass {
     background: #0a0a0a;
     border: 1px solid rgba(255, 255, 255, 0.06);
@@ -162,41 +146,9 @@ h6 {
     box-shadow: 0 12px 40px -8px rgba(0, 0, 0, 0.6);
 }
 
-/* ── Text Gradients (warm editorial tones) ────────────────────── */
-
-.text-gradient {
-    background: linear-gradient(135deg, var(--color-brand-warm), var(--color-brand-copper));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    color: transparent;
-}
-
-.text-gradient-emerald {
-    background: linear-gradient(135deg, var(--color-brand-sage), #b8d4b0);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    color: transparent;
-}
-
-.text-gradient-cyan {
-    background: linear-gradient(135deg, #93c5fd, #c4b5fd);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    color: transparent;
-}
-
-.glow-brand {
-    box-shadow: 0 0 30px rgba(232, 213, 183, 0.15);
-}
-
 .glow-white-text {
     text-shadow: 0 0 40px rgba(255, 255, 255, 0.15);
 }
-
-/* ── Subtle Noise Overlay ─────────────────────────────────────── */
 
 .noise-bg::before {
     content: "";
@@ -207,8 +159,6 @@ h6 {
     opacity: 0.015;
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
 }
-
-/* ── Ambient Spotlight (subtler for Moonbirds aesthetic) ──────── */
 
 .ambient-spotlight {
     position: fixed;
@@ -258,8 +208,6 @@ h6 {
     }
 }
 
-/* ── Meteor Animation ─────────────────────────────────────────── */
-
 @keyframes meteor {
     0% {
         transform: rotate(215deg) translateX(0);
@@ -279,8 +227,6 @@ h6 {
 .animate-meteor {
     animation: meteor 5s linear infinite;
 }
-
-/* ── Pulse dot ────────────────────────────────────────────────── */
 
 .pulse-dot {
     width: 8px;
@@ -305,8 +251,6 @@ h6 {
     }
 }
 
-/* ── Toggle Switch (Pick Your Style) ──────────────────────────── */
-
 .style-toggle {
     display: flex;
     background: #111111;
@@ -330,8 +274,6 @@ h6 {
     color: #000000;
 }
 
-/* ── Scrollbar ────────────────────────────────────────────────── */
-
 ::-webkit-scrollbar {
     width: 5px;
     height: 5px;
@@ -349,8 +291,6 @@ h6 {
 ::-webkit-scrollbar-thumb:hover {
     background: rgba(255, 255, 255, 0.15);
 }
-
-/* ── Nav Link Pattern (Moonbirds collection tabs) ─────────────── */
 
 .nav-link {
     font-size: 0.875rem;
@@ -379,8 +319,6 @@ h6 {
     background: #f5f5f5;
 }
 
-/* ── Footer Link ──────────────────────────────────────────────── */
-
 .footer-link {
     font-size: 0.875rem;
     color: #525252;
@@ -390,8 +328,6 @@ h6 {
 .footer-link:hover {
     color: #e5e5e5;
 }
-
-/* ── Showcase Grid (Diamond Exhibition equivalent) ────────────── */
 
 .showcase-card {
     background: #0a0a0a;
@@ -405,8 +341,6 @@ h6 {
     border-color: rgba(255, 255, 255, 0.1);
     transform: translateY(-4px);
 }
-
-/* ── Full-Width CTA Section ───────────────────────────────────── */
 
 .cta-section {
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, transparent 100%);

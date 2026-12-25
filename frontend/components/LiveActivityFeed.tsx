@@ -42,7 +42,6 @@ export function LiveActivityFeed({
 
     return (
         <div className="space-y-3">
-            {/* Header */}
             <div className="flex items-center justify-between px-4 pt-3">
                 <h3 className="text-sm font-medium text-neutral-500">
                     Live Activity Feed
@@ -56,8 +55,6 @@ export function LiveActivityFeed({
                     </span>
                 </div>
             </div>
-
-            {/* Feed */}
             <ScrollArea style={{ maxHeight }} className="rounded-lg">
                 <div ref={feedRef} className="space-y-0 px-2">
                     {actions.map((action) => (
@@ -88,27 +85,19 @@ export function LiveActivityFeed({
                                         <div className="flex items-center gap-3 text-[10px] text-neutral-600">
                                             <span>{action.chain}</span>
                                             <span>Gas: {action.gasUsed}</span>
-                                            {action.source === "hedera" ? (
-                                                <a
-                                                    href={`https://hashscan.io/testnet/transaction/${action.txHash}`}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="flex items-center gap-0.5 hover:text-white transition-colors"
-                                                    onClick={(e) => e.stopPropagation()}
-                                                >
-                                                    Tx <ExternalLink className="h-2.5 w-2.5" />
-                                                </a>
-                                            ) : (
-                                                <a
-                                                    href={`https://sepolia.basescan.org/tx/${action.txHash}`}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="flex items-center gap-0.5 hover:text-white transition-colors"
-                                                    onClick={(e) => e.stopPropagation()}
-                                                >
-                                                    Tx <ExternalLink className="h-2.5 w-2.5" />
-                                                </a>
-                                            )}
+                                            <a
+                                                href={
+                                                    action.source === "hedera"
+                                                        ? `https://hashscan.io/testnet/transaction/${action.txHash}`
+                                                        : `https://sepolia.basescan.org/tx/${action.txHash}`
+                                                }
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="flex items-center gap-0.5 hover:text-white transition-colors"
+                                                onClick={(e) => e.stopPropagation()}
+                                            >
+                                                Tx <ExternalLink className="h-2.5 w-2.5" />
+                                            </a>
                                         </div>
                                     </div>
                                 </div>
