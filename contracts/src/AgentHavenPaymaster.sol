@@ -108,6 +108,7 @@ contract AgentHavenPaymaster {
         require(msg.value > 0, "Paymaster: zero deposit");
         agentDeposits[agentId] += msg.value;
         totalDeposits += msg.value;
+        IEntryPointPaymaster(entryPoint).depositTo{value: msg.value}(address(this));
 
         // Auto-verify agent on first deposit
         if (!verifiedAgents[agentId]) {
@@ -141,6 +142,7 @@ contract AgentHavenPaymaster {
         }
         require(msg.value == totalAmount, "Paymaster: exact value required");
         totalDeposits += totalAmount;
+        IEntryPointPaymaster(entryPoint).depositTo{value: totalAmount}(address(this));
     }
 
     function getAgentDeposit(uint256 agentId) external view returns (uint256) {
@@ -169,18 +171,17 @@ contract AgentHavenPaymaster {
     function withdrawAdmin(address payable to, uint256 amount) external {
         require(msg.sender == admin, "Paymaster: not admin");
         require(to != address(0), "Paymaster: zero address");
-        uint256 committed = totalDeposits - totalSponsored;
-        uint256 surplus = address(this).balance > committed ? address(this).balance - committed : 0;
-        require(amount <= surplus, "Paymaster: exceeds surplus");
+        // Agent deposits are forwarded to the EntryPoint, so only stray ETH sits here.
+        require(amount <= address(this).balance, "Paymaster: exceeds surplus");
         (bool success,) = to.call{value: amount}("");
         require(success, "Paymaster: transfer failed");
         emit Withdrawn(to, amount);
     }
 
     function _extractAgentId(bytes calldata paymasterAndData) internal pure returns (uint256) {
-        // paymasterAndData format: [paymaster_address(20) | agentId(32)]
-        if (paymasterAndData.length >= 52) {
-            return uint256(bytes32(paymasterAndData[20:52]));
+        // EntryPoint v0.7 layout: [paymaster(20) | verificationGasLimit(16) | postOpGasLimit(16) | agentId(32)]
+        if (paymasterAndData.length >= 84) {
+            return uint256(bytes32(paymasterAndData[52:84]));
         }
         return 0;
     }

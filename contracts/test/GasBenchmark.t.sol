@@ -17,6 +17,10 @@ contract DummyTarget {
     }
 }
 
+contract MockEntryPoint {
+    function depositTo(address) external payable {}
+}
+
 contract GasBenchmarkTest is TestBase {
     AgentHavenNFT internal nft;
     DeFiModules internal defi;
@@ -26,9 +30,10 @@ contract GasBenchmarkTest is TestBase {
     AgentHavenTBARegistry internal registry;
     DummyTarget internal target;
 
-    address internal constant ENTRYPOINT = address(0xE117);
+    address internal ENTRYPOINT;
 
     function setUp() public {
+        ENTRYPOINT = address(new MockEntryPoint());
         nft = new AgentHavenNFT();
         defi = new DeFiModules(address(0xAA), address(0xBB), address(0xCC));
         paymaster = new AgentHavenPaymaster(ENTRYPOINT, address(nft));

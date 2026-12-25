@@ -19,6 +19,14 @@ contract SinkTarget {
     }
 }
 
+contract MockEntryPoint {
+    mapping(address => uint256) public balanceOf;
+
+    function depositTo(address account) external payable {
+        balanceOf[account] += msg.value;
+    }
+}
+
 contract ProtocolPropertiesTest is TestBase {
     AgentHavenNFT internal nft;
     DeFiModules internal defi;
@@ -28,12 +36,15 @@ contract ProtocolPropertiesTest is TestBase {
     AgentHavenTBARegistry internal registry;
     SinkTarget internal sink;
 
-    address internal constant ENTRYPOINT = address(0xE117);
+    MockEntryPoint internal entryPointMock;
+    address internal ENTRYPOINT;
     address internal constant ALICE = address(0xA11CE);
     address internal constant BOB = address(0xB0B);
     address internal constant ATTACKER = address(0xBAD);
 
     function setUp() public {
+        entryPointMock = new MockEntryPoint();
+        ENTRYPOINT = address(entryPointMock);
         nft = new AgentHavenNFT();
         defi = new DeFiModules(address(0xAA), address(0xBB), address(0xCC));
         paymaster = new AgentHavenPaymaster(ENTRYPOINT, address(nft));
@@ -219,7 +230,7 @@ contract ProtocolPropertiesTest is TestBase {
         paymaster.depositForAgent{value: depositAmt}(1);
 
         IEntryPointPaymaster.PackedUserOperation memory op;
-        op.paymasterAndData = abi.encodePacked(address(paymaster), uint256(1));
+        op.paymasterAndData = abi.encodePacked(address(paymaster), uint128(100_000), uint128(100_000), uint256(1));
 
         vm.prank(ENTRYPOINT);
         (bytes memory ctx, uint256 valData) = paymaster.validatePaymasterUserOp(op, bytes32(0), maxCost);
@@ -237,9 +248,28 @@ contract ProtocolPropertiesTest is TestBase {
             "accounting conservation violated"
         );
         assertTrue(
-            address(paymaster).balance >= paymaster.totalDeposits() - paymaster.totalSponsored(),
+            entryPointMock.balanceOf(address(paymaster)) >= paymaster.totalDeposits() - paymaster.totalSponsored(),
             "solvency violated"
         );
+    }
+
+    function test_paymasterReadsAgentIdAfterGasLimits() public {
+        vm.deal(ALICE, 1 ether);
+        vm.prank(ALICE);
+        paymaster.depositForAgent{value: 1 ether}(7);
+
+        IEntryPointPaymaster.PackedUserOperation memory op;
+        op.paymasterAndData = abi.encodePacked(address(paymaster), uint128(111_111), uint128(222_222), uint256(7));
+        vm.prank(ENTRYPOINT);
+        paymaster.validatePaymasterUserOp(op, bytes32(0), 0.1 ether);
+        assertEq(paymaster.agentDeposits(7), 0.9 ether, "agent 7 not charged");
+    }
+
+    function test_mintRejectsNamesThatBreakTokenUriJson() public {
+        vm.expectRevert(bytes("AgentHavenNFT: invalid characters"));
+        nft.mintAgent("a\",\"x\":\"b", "QmHash", 60);
+        vm.expectRevert(bytes("AgentHavenNFT: invalid characters"));
+        nft.mintAgent("Agent", "Qm\\Hash", 60);
     }
 
     function test_paymasterBlocksZeroBatchVerificationAndInsolventWithdraw() public {
@@ -276,7 +306,8 @@ contract ProtocolPropertiesTest is TestBase {
         assertTrue(sent, "direct send failed");
 
         paymaster.withdrawAdmin(payable(BOB), 0.5 ether);
-        assertEq(address(paymaster).balance, 1 ether, "committed deposit touched");
+        assertEq(entryPointMock.balanceOf(address(paymaster)), 1 ether, "deposit not forwarded to EntryPoint");
+        assertEq(address(paymaster).balance, 0, "deposit left in paymaster");
     }
 
     // ═══════════════════════════════════════════════════════════════════

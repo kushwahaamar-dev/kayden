@@ -67,6 +67,7 @@ contract AgentHavenNFT is IAgentHavenNFT {
         require(_heartbeatInterval >= 30, "AgentHavenNFT: interval too short");
         require(bytes(_name).length > 0, "AgentHavenNFT: empty name");
         require(bytes(_strategyHash).length > 0, "AgentHavenNFT: empty strategy");
+        require(_isJsonSafe(bytes(_name)) && _isJsonSafe(bytes(_strategyHash)), "AgentHavenNFT: invalid characters");
 
         unchecked {
             tokenId = ++_tokenIdCounter;
@@ -205,6 +206,15 @@ contract AgentHavenNFT is IAgentHavenNFT {
             ",\"actions\":", _uint2str(config.totalActions),
             ",\"active\":", config.active ? "true" : "false", "}"
         ));
+    }
+
+    /// @dev tokenURI embeds these strings in JSON unescaped, so quotes, backslashes and control bytes are refused.
+    function _isJsonSafe(bytes memory str) internal pure returns (bool) {
+        for (uint256 i = 0; i < str.length; ++i) {
+            bytes1 c = str[i];
+            if (c < 0x20 || c == 0x22 || c == 0x5c) return false;
+        }
+        return true;
     }
 
     function _uint2str(uint256 value) internal pure returns (string memory) {
