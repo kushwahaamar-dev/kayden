@@ -21,7 +21,6 @@ import {
 } from "lucide-react";
 import { motion, useScroll, useTransform, useInView } from "framer-motion";
 import { fetchTreasuryBalance } from "@/lib/nounsBuilder";
-import { getAccountTransactions } from "@/lib/hedera";
 import { useAllAgents } from "@/hooks/useAgent";
 import { toast } from "sonner";
 
@@ -110,7 +109,7 @@ export default function LandingPage() {
         connectors[0];
     const { agents: onChainAgents, stats: agentStats } = useAllAgents();
     const [activeStrategy, setActiveStrategy] = useState(0);
-    const [liveStats, setLiveStats] = useState({ treasury: 0, hederaTxs: 0 });
+    const [liveStats, setLiveStats] = useState({ treasury: 0 });
 
     const containerRef = useRef<HTMLDivElement>(null);
     const { scrollYProgress } = useScroll({ target: containerRef, offset: ["start start", "end end"] });
@@ -141,18 +140,7 @@ export default function LandingPage() {
 
     useEffect(() => {
         async function fetchStats() {
-            try {
-                const [treasury, hederaTxs] = await Promise.allSettled([
-                    fetchTreasuryBalance(),
-                    getAccountTransactions("0.0.7981295", 25),
-                ]);
-                setLiveStats({
-                    treasury: treasury.status === "fulfilled" ? treasury.value : 0,
-                    hederaTxs: hederaTxs.status === "fulfilled" ? hederaTxs.value.length : 0,
-                });
-            } catch {
-                setLiveStats({ treasury: 0, hederaTxs: 0 });
-            }
+            setLiveStats({ treasury: await fetchTreasuryBalance() });
         }
         fetchStats();
         const interval = setInterval(fetchStats, 60000);
