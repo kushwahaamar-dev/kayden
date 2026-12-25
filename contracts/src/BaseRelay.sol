@@ -13,10 +13,6 @@ import {IAgentHavenNFT, IBaseRelay} from "./interfaces/IAgentHaven.sol";
 /// @dev This is the brain of the autonomous agent. No off-chain scheduler needed.
 
 contract BaseRelay is IBaseRelay {
-    // ═══════════════════════════════════════════════════════════════════
-    //                           STORAGE
-    // ═══════════════════════════════════════════════════════════════════
-
     address public admin;
     address public nftContract;
     address public defiModules;
@@ -35,17 +31,9 @@ contract BaseRelay is IBaseRelay {
     uint256 public constant MAX_INTERVAL = 86400;    // 24 hours maximum
     uint256 public constant PAYMASTER_FEE_BPS = 1000; // 10% to paymaster
 
-    // ═══════════════════════════════════════════════════════════════════
-    //                           ERRORS
-    // ═══════════════════════════════════════════════════════════════════
-
     error AgentNotActive();
     error NotYetTime();
     error Unauthorized();
-
-    // ═══════════════════════════════════════════════════════════════════
-    //                         CONSTRUCTOR
-    // ═══════════════════════════════════════════════════════════════════
 
     constructor(
         address _nftContract,
@@ -59,10 +47,6 @@ contract BaseRelay is IBaseRelay {
         paymaster = _paymaster;
         zeroGOracle = _zeroGOracle;
     }
-
-    // ═══════════════════════════════════════════════════════════════════
-    //                    AGENT REGISTRATION
-    // ═══════════════════════════════════════════════════════════════════
 
     /// @notice Register an agent for autonomous heartbeat execution
     /// @param agentId The NFT token ID
@@ -83,10 +67,6 @@ contract BaseRelay is IBaseRelay {
         if (!_isAgentAdminOrOwner(agentId, msg.sender)) revert Unauthorized();
         activeAgents[agentId] = false;
     }
-
-    // ═══════════════════════════════════════════════════════════════════
-    //                    CORE AUTONOMOUS LOOP
-    // ═══════════════════════════════════════════════════════════════════
 
     /// @notice The heartbeat — called by Hedera HIP-1215 scheduled transaction
     ///         or by any keeper. Executes the full autonomous cycle:
@@ -157,10 +137,6 @@ contract BaseRelay is IBaseRelay {
         emit HeartbeatScheduled(agentId, nextBeat, cfg.heartbeatInterval);
     }
 
-    // ═══════════════════════════════════════════════════════════════════
-    //                       VIEW FUNCTIONS
-    // ═══════════════════════════════════════════════════════════════════
-
     function getLastAction(uint256 agentId) external view override returns (ActionResult memory) {
         return lastActions[agentId];
     }
@@ -182,10 +158,6 @@ contract BaseRelay is IBaseRelay {
             activeAgents[agentId]
         );
     }
-
-    // ═══════════════════════════════════════════════════════════════════
-    //                       INTERNAL LOGIC
-    // ═══════════════════════════════════════════════════════════════════
 
     /// @dev Evaluate strategy using deterministic rotating pattern
     function _evaluateStrategy(uint256 currentCount) internal pure returns (ActionType) {
@@ -238,10 +210,6 @@ contract BaseRelay is IBaseRelay {
         );
         return ok && data.length >= 32 && abi.decode(data, (address)) == caller;
     }
-
-    // ═══════════════════════════════════════════════════════════════════
-    //                          ADMIN
-    // ═══════════════════════════════════════════════════════════════════
 
     function updateProtocols(
         address _nft,

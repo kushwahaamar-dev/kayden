@@ -11,10 +11,6 @@ import {IAgentHavenNFT} from "./interfaces/IAgentHaven.sol";
 ///      The iNFT standard allows the NFT to carry executable intelligence metadata.
 
 contract AgentHavenNFT is IAgentHavenNFT {
-    // ═══════════════════════════════════════════════════════════════════
-    //                           STORAGE
-    // ═══════════════════════════════════════════════════════════════════
-
     string public name = "AgentHaven iNFT";
     string public symbol = "AGENT";
 
@@ -32,17 +28,9 @@ contract AgentHavenNFT is IAgentHavenNFT {
     // ERC-7857 iNFT metadata — maps tokenId to AI model/strategy descriptor
     mapping(uint256 => bytes) private _iNFTData;
 
-    // ═══════════════════════════════════════════════════════════════════
-    //                           EVENTS (ERC-721)
-    // ═══════════════════════════════════════════════════════════════════
-
     event Transfer(address indexed from, address indexed to, uint256 indexed tokenId);
     event Approval(address indexed owner, address indexed approved, uint256 indexed tokenId);
     event ApprovalForAll(address indexed owner, address indexed operator, bool approved);
-
-    // ═══════════════════════════════════════════════════════════════════
-    //                           MODIFIERS
-    // ═══════════════════════════════════════════════════════════════════
 
     modifier onlyOwner() {
         require(msg.sender == owner, "AgentHavenNFT: not owner");
@@ -54,17 +42,9 @@ contract AgentHavenNFT is IAgentHavenNFT {
         _;
     }
 
-    // ═══════════════════════════════════════════════════════════════════
-    //                           CONSTRUCTOR
-    // ═══════════════════════════════════════════════════════════════════
-
     constructor() {
         owner = msg.sender;
     }
-
-    // ═══════════════════════════════════════════════════════════════════
-    //                        ADMIN FUNCTIONS
-    // ═══════════════════════════════════════════════════════════════════
 
     function setTBARegistry(address _registry) external onlyOwner {
         tbaRegistry = _registry;
@@ -73,10 +53,6 @@ contract AgentHavenNFT is IAgentHavenNFT {
     function setBaseRelay(address _relay) external onlyOwner {
         baseRelay = _relay;
     }
-
-    // ═══════════════════════════════════════════════════════════════════
-    //                        CORE — MINT AGENT
-    // ═══════════════════════════════════════════════════════════════════
 
     /// @notice Mints a new AI agent iNFT with strategy config stored on 0G
     /// @param _name Human-readable agent name
@@ -115,10 +91,6 @@ contract AgentHavenNFT is IAgentHavenNFT {
         emit Transfer(address(0), msg.sender, tokenId);
         emit AgentCreated(tokenId, msg.sender, _name, _strategyHash);
     }
-
-    // ═══════════════════════════════════════════════════════════════════
-    //                        AGENT MANAGEMENT
-    // ═══════════════════════════════════════════════════════════════════
 
     function setBoundAccount(uint256 tokenId, address tba) external {
         require(
@@ -162,10 +134,6 @@ contract AgentHavenNFT is IAgentHavenNFT {
         return _tokenIdCounter;
     }
 
-    // ═══════════════════════════════════════════════════════════════════
-    //                         ERC-7857 iNFT
-    // ═══════════════════════════════════════════════════════════════════
-
     /// @notice Returns the AI model/brain data associated with this iNFT
     function getINFTData(uint256 tokenId) external view returns (bytes memory) {
         require(_owners[tokenId] != address(0), "AgentHavenNFT: nonexistent");
@@ -180,10 +148,6 @@ contract AgentHavenNFT is IAgentHavenNFT {
             interfaceId == 0x01ffc9a7 || // ERC-165
             interfaceId == 0x7857beef;   // ERC-7857 iNFT (custom)
     }
-
-    // ═══════════════════════════════════════════════════════════════════
-    //                         ERC-721 CORE
-    // ═══════════════════════════════════════════════════════════════════
 
     function balanceOf(address _owner) external view returns (uint256) {
         require(_owner != address(0), "AgentHavenNFT: zero address");

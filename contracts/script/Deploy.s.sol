@@ -37,17 +37,10 @@ abstract contract Script {
         require(success);
     }
 
-    function vm_envUint(string memory key) internal returns (uint256) {
-        (bool success, bytes memory data) = VM_ADDRESS.call(abi.encodeWithSignature("envUint(string)", key));
-        require(success);
-        return abi.decode(data, (uint256));
-    }
-
     function run() external virtual;
 }
 
 contract Deploy is Script {
-    // ── Deployed addresses (populated during deployment) ──────────
     AgentHavenNFT public nft;
     DeFiModules public defi;
     AgentHavenPaymaster public paymaster;
@@ -70,43 +63,22 @@ contract Deploy is Script {
     function run() external override {
         vm_startBroadcast();
 
-        // ═══════════════════════════════════════════════════════════
-        //  1. Deploy Core Contracts
-        // ═══════════════════════════════════════════════════════════
-
         // NFT Contract (ERC-7857 iNFT Factory)
         nft = new AgentHavenNFT();
 
-        // DeFi Modules (Aave, Compound, Uniswap integrations)
         defi = new DeFiModules(AAVE_POOL, COMPOUND_COMET, UNISWAP_ROUTER);
 
-        // Paymaster (ADI-style self-funding)
         paymaster = new AgentHavenPaymaster(ENTRYPOINT_V07, address(nft));
 
-        // BaseRelay (Autonomous heartbeat engine)
         relay = new BaseRelay(address(nft), address(defi), address(paymaster), ZERO_G_ORACLE);
 
-        // ═══════════════════════════════════════════════════════════
-        //  2. Deploy TBA Infrastructure
-        // ═══════════════════════════════════════════════════════════
-
-        // TBA Implementation (template)
         tbaImpl = new AgentHavenTBA();
 
-        // TBA Registry (deploys TBAs per agent via CREATE2)
         tbaRegistry = new AgentHavenTBARegistry(address(tbaImpl), address(nft), address(relay));
-
-        // ═══════════════════════════════════════════════════════════
-        //  3. Wire Contracts Together
-        // ═══════════════════════════════════════════════════════════
 
         nft.setTBARegistry(address(tbaRegistry));
         nft.setBaseRelay(address(relay));
         paymaster.setBaseRelay(address(relay));
-
-        // ═══════════════════════════════════════════════════════════
-        //  4. Mint First Demo Agent
-        // ═══════════════════════════════════════════════════════════
 
         uint256 agentId = nft.mintAgent(
             "Haven Alpha",                           // Agent name
@@ -114,15 +86,9 @@ contract Deploy is Script {
             30                                        // 30 second heartbeat
         );
 
-        // Deploy TBA for this agent
         address agentTBA = tbaRegistry.createAccount(agentId);
 
-        // Deploy AA Wallet
         wallet = new AgentHavenWallet(ENTRYPOINT_V07, msg.sender, agentTBA);
-
-        // ═══════════════════════════════════════════════════════════
-        //  5. Register Agent on BaseRelay (start autonomous loop)
-        // ═══════════════════════════════════════════════════════════
 
         relay.registerAgent(agentId, 30); // 30-second heartbeat
 

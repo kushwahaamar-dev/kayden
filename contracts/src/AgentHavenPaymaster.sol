@@ -28,10 +28,6 @@ interface IEntryPointPaymaster {
 }
 
 contract AgentHavenPaymaster {
-    // ═══════════════════════════════════════════════════════════════════
-    //                           STORAGE
-    // ═══════════════════════════════════════════════════════════════════
-
     address public admin;
     address public entryPoint;
     address public baseRelay;
@@ -47,28 +43,16 @@ contract AgentHavenPaymaster {
     uint256 public totalDeposits;
     uint256 public totalSponsored;
 
-    // ═══════════════════════════════════════════════════════════════════
-    //                           EVENTS
-    // ═══════════════════════════════════════════════════════════════════
-
     event AgentFunded(uint256 indexed agentId, uint256 amount, uint256 newBalance);
     event GasSponsored(uint256 indexed agentId, uint256 amount, uint256 remainingBalance);
     event AgentVerified(uint256 indexed agentId);
     event Withdrawn(address indexed to, uint256 amount);
-
-    // ═══════════════════════════════════════════════════════════════════
-    //                         CONSTRUCTOR
-    // ═══════════════════════════════════════════════════════════════════
 
     constructor(address _entryPoint, address _nftContract) {
         admin = msg.sender;
         entryPoint = _entryPoint;
         nftContract = _nftContract;
     }
-
-    // ═══════════════════════════════════════════════════════════════════
-    //                       PAYMASTER CORE
-    // ═══════════════════════════════════════════════════════════════════
 
     /// @notice Validate a paymaster UserOperation
     /// @dev Called by EntryPoint. Checks agent has sufficient deposit.
@@ -86,12 +70,11 @@ contract AgentHavenPaymaster {
         require(verifiedAgents[agentId], "Paymaster: agent not verified");
         require(agentDeposits[agentId] >= maxCost, "Paymaster: insufficient deposit");
 
-        // Lock the funds
         agentDeposits[agentId] -= maxCost;
 
         // Return context with agentId and maxCost for postOp
         context = abi.encode(agentId, maxCost);
-        validationData = 0; // Valid
+        validationData = 0;
     }
 
     /// @notice Post-operation handler
@@ -113,16 +96,11 @@ contract AgentHavenPaymaster {
             agentDeposits[agentId] += refund;
         }
 
-        // Track sponsorship
         totalGasSponsored[agentId] += charged;
         totalSponsored += charged;
 
         emit GasSponsored(agentId, charged, agentDeposits[agentId]);
     }
-
-    // ═══════════════════════════════════════════════════════════════════
-    //                       DEPOSIT / WITHDRAW
-    // ═══════════════════════════════════════════════════════════════════
 
     /// @notice Deposit funds for an agent's gas sponsorship
     /// @dev Called by BaseRelay with 10% of agent profits
@@ -165,10 +143,6 @@ contract AgentHavenPaymaster {
         totalDeposits += totalAmount;
     }
 
-    // ═══════════════════════════════════════════════════════════════════
-    //                       VIEW FUNCTIONS
-    // ═══════════════════════════════════════════════════════════════════
-
     function getAgentDeposit(uint256 agentId) external view returns (uint256) {
         return agentDeposits[agentId];
     }
@@ -180,10 +154,6 @@ contract AgentHavenPaymaster {
     ) {
         return (agentDeposits[agentId], totalGasSponsored[agentId], verifiedAgents[agentId]);
     }
-
-    // ═══════════════════════════════════════════════════════════════════
-    //                          ADMIN
-    // ═══════════════════════════════════════════════════════════════════
 
     function setBaseRelay(address _relay) external {
         require(msg.sender == admin, "Paymaster: not admin");
@@ -206,10 +176,6 @@ contract AgentHavenPaymaster {
         require(success, "Paymaster: transfer failed");
         emit Withdrawn(to, amount);
     }
-
-    // ═══════════════════════════════════════════════════════════════════
-    //                         INTERNALS
-    // ═══════════════════════════════════════════════════════════════════
 
     function _extractAgentId(bytes calldata paymasterAndData) internal pure returns (uint256) {
         // paymasterAndData format: [paymaster_address(20) | agentId(32)]

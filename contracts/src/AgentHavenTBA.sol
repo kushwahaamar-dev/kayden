@@ -7,52 +7,18 @@ pragma solidity ^0.8.28;
 ///         Ownership is derived from the NFT owner — whoever holds the NFT controls this account.
 /// @dev Implements ERC-6551 Account interface with multicall support.
 
-interface IERC6551Registry {
-    function createAccount(
-        address implementation,
-        bytes32 salt,
-        uint256 chainId,
-        address tokenContract,
-        uint256 tokenId
-    ) external returns (address);
-
-    function account(
-        address implementation,
-        bytes32 salt,
-        uint256 chainId,
-        address tokenContract,
-        uint256 tokenId
-    ) external view returns (address);
-}
-
 contract AgentHavenTBA {
-    // ═══════════════════════════════════════════════════════════════════
-    //                           STORAGE
-    // ═══════════════════════════════════════════════════════════════════
-
     uint256 public state;
     address public nftContract;
     uint256 public tokenId;
     uint256 public chainId;
     address public baseRelay;
 
-    // ═══════════════════════════════════════════════════════════════════
-    //                           EVENTS
-    // ═══════════════════════════════════════════════════════════════════
-
     event Executed(address indexed target, uint256 value, bytes data, uint256 newState);
     event EtherReceived(address indexed sender, uint256 amount);
 
-    // ═══════════════════════════════════════════════════════════════════
-    //                           ERRORS
-    // ═══════════════════════════════════════════════════════════════════
-
     error NotAuthorized();
     error ExecutionFailed();
-
-    // ═══════════════════════════════════════════════════════════════════
-    //                         INITIALIZATION
-    // ═══════════════════════════════════════════════════════════════════
 
     /// @notice Initialize the TBA with its parent NFT context
     function initialize(
@@ -68,10 +34,6 @@ contract AgentHavenTBA {
         chainId = _chainId;
         baseRelay = _baseRelay;
     }
-
-    // ═══════════════════════════════════════════════════════════════════
-    //                         EXECUTE
-    // ═══════════════════════════════════════════════════════════════════
 
     /// @notice Execute a call from this TBA — only NFT owner or BaseRelay can call
     /// @param target The contract to call
@@ -129,10 +91,6 @@ contract AgentHavenTBA {
         }
     }
 
-    // ═══════════════════════════════════════════════════════════════════
-    //                       ERC-6551 INTERFACE
-    // ═══════════════════════════════════════════════════════════════════
-
     /// @notice Returns the NFT that owns this account
     function token() external view returns (uint256 _chainId, address _tokenContract, uint256 _tokenId) {
         return (chainId, nftContract, tokenId);
@@ -163,16 +121,11 @@ contract AgentHavenTBA {
         return 0x00000000;
     }
 
-    // ═══════════════════════════════════════════════════════════════════
-    //                         INTERNALS
-    // ═══════════════════════════════════════════════════════════════════
-
     function _isAuthorized(address caller) internal view returns (bool) {
         if (caller == address(0)) return false;
         return caller == owner() || caller == baseRelay;
     }
 
-    // Accept ETH
     receive() external payable {
         emit EtherReceived(msg.sender, msg.value);
     }
@@ -225,7 +178,6 @@ contract AgentHavenTBARegistry {
         AgentHavenTBA(payable(account)).initialize(nftContract, tokenId, block.chainid, baseRelay);
         accounts[tokenId] = account;
 
-        // Register on the NFT contract
         (bool success,) = nftContract.call(
             abi.encodeWithSignature("setBoundAccount(uint256,address)", tokenId, account)
         );

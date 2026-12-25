@@ -27,32 +27,16 @@ interface IEntryPoint {
 }
 
 contract AgentHavenWallet {
-    // ═══════════════════════════════════════════════════════════════════
-    //                           STORAGE
-    // ═══════════════════════════════════════════════════════════════════
-
     address public owner;
     address public entryPoint;
     address public agentTBA;       // The TBA this wallet serves
 
-    // ═══════════════════════════════════════════════════════════════════
-    //                           EVENTS
-    // ═══════════════════════════════════════════════════════════════════
-
     event WalletExecuted(address indexed target, uint256 value, bytes data);
     event OwnerChanged(address indexed oldOwner, address indexed newOwner);
-
-    // ═══════════════════════════════════════════════════════════════════
-    //                           ERRORS
-    // ═══════════════════════════════════════════════════════════════════
 
     error OnlyEntryPoint();
     error OnlyOwner();
     error ExecutionFailed();
-
-    // ═══════════════════════════════════════════════════════════════════
-    //                         MODIFIERS
-    // ═══════════════════════════════════════════════════════════════════
 
     modifier onlyEntryPoint() {
         if (msg.sender != entryPoint) revert OnlyEntryPoint();
@@ -64,10 +48,6 @@ contract AgentHavenWallet {
         _;
     }
 
-    // ═══════════════════════════════════════════════════════════════════
-    //                         CONSTRUCTOR
-    // ═══════════════════════════════════════════════════════════════════
-
     /// @param _entryPoint ERC-4337 EntryPoint v0.7 address
     /// @param _owner The wallet owner (agent deployer)
     /// @param _agentTBA Associated Token Bound Account
@@ -78,10 +58,6 @@ contract AgentHavenWallet {
         owner = _owner;
         agentTBA = _agentTBA;
     }
-
-    // ═══════════════════════════════════════════════════════════════════
-    //                    ERC-4337 VALIDATION
-    // ═══════════════════════════════════════════════════════════════════
 
     /// @notice Validates a UserOperation before execution
     /// @dev Called by EntryPoint to verify the operation is authorized
@@ -115,10 +91,6 @@ contract AgentHavenWallet {
         return 0; // SIG_VALIDATION_SUCCESS
     }
 
-    // ═══════════════════════════════════════════════════════════════════
-    //                       EXECUTION
-    // ═══════════════════════════════════════════════════════════════════
-
     /// @notice Execute a single call
     function execute(address target, uint256 value, bytes calldata data) external onlyOwner returns (bytes memory result) {
         bool success;
@@ -147,19 +119,11 @@ contract AgentHavenWallet {
         }
     }
 
-    // ═══════════════════════════════════════════════════════════════════
-    //                       ADMIN
-    // ═══════════════════════════════════════════════════════════════════
-
     function changeOwner(address newOwner) external onlyOwner {
         require(newOwner != address(0), "AgentWallet: zero address");
         emit OwnerChanged(owner, newOwner);
         owner = newOwner;
     }
-
-    // ═══════════════════════════════════════════════════════════════════
-    //                       INTERNALS
-    // ═══════════════════════════════════════════════════════════════════
 
     function _splitSignature(bytes memory sig) internal pure returns (bytes32 r, bytes32 s, uint8 v) {
         require(sig.length == 65, "AgentWallet: invalid sig length");
@@ -177,7 +141,6 @@ contract AgentHavenWallet {
             interfaceId == 0x4337beef;   // ERC-4337 Account
     }
 
-    // Accept ETH
     receive() external payable {}
     fallback() external payable {}
 }

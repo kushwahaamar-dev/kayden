@@ -68,10 +68,3 @@ interface IBaseRelay {
     function getLastAction(uint256 agentId) external view returns (ActionResult memory);
     function getNextHeartbeat(uint256 agentId) external view returns (uint256);
 }
-
-interface IDeFiModule {
-    function supplyToAave(address asset, uint256 amount) external returns (uint256 shares);
-    function withdrawFromAave(address asset, uint256 shares) external returns (uint256 amount);
-    function supplyToCompound(address asset, uint256 amount) external returns (uint256 shares);
-    function swapOnUniswap(address tokenIn, address tokenOut, uint256 amountIn, uint24 fee) external returns (uint256 amountOut);
-}

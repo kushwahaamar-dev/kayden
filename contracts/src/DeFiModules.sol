@@ -6,10 +6,6 @@ pragma solidity ^0.8.28;
 ///         Used by BaseRelay to execute strategy decisions made by 0G AI inference.
 /// @dev Each function is designed to be called via delegatecall from the agent's TBA.
 
-// ═══════════════════════════════════════════════════════════════════
-//                    EXTERNAL PROTOCOL INTERFACES
-// ═══════════════════════════════════════════════════════════════════
-
 interface IAaveV3Pool {
     function supply(address asset, uint256 amount, address onBehalfOf, uint16 referralCode) external;
     function withdraw(address asset, uint256 amount, address to) external returns (uint256);
@@ -50,19 +46,13 @@ interface IERC20 {
     function allowance(address owner, address spender) external view returns (uint256);
 }
 
-// ═══════════════════════════════════════════════════════════════════
-//                         DEFI MODULES
-// ═══════════════════════════════════════════════════════════════════
-
 contract DeFiModules {
-    // ── Protocol Addresses (Base Sepolia testnet) ─────────────────
     // These are set during deployment and can be updated by admin
     address public aavePool;
     address public compoundComet;
     address public uniswapRouter;
     address public admin;
 
-    // ── Events ────────────────────────────────────────────────────
     event AaveSupplied(address indexed asset, uint256 amount, address indexed onBehalfOf);
     event AaveWithdrawn(address indexed asset, uint256 amount, address indexed to);
     event CompoundSupplied(address indexed asset, uint256 amount);
@@ -75,10 +65,6 @@ contract DeFiModules {
         uniswapRouter = _uniswapRouter;
         admin = msg.sender;
     }
-
-    // ═══════════════════════════════════════════════════════════════════
-    //                       AAVE V3 MODULE
-    // ═══════════════════════════════════════════════════════════════════
 
     /// @notice Supply assets to Aave V3 lending pool
     /// @param asset The ERC-20 token to supply
@@ -111,10 +97,6 @@ contract DeFiModules {
             IAaveV3Pool(aavePool).getUserAccountData(user);
     }
 
-    // ═══════════════════════════════════════════════════════════════════
-    //                     COMPOUND V3 MODULE
-    // ═══════════════════════════════════════════════════════════════════
-
     /// @notice Supply assets to Compound V3 (Comet)
     function supplyToCompound(address asset, uint256 amount) external returns (bool) {
         IERC20(asset).approve(compoundComet, amount);
@@ -134,10 +116,6 @@ contract DeFiModules {
     function getCompoundBalance(address account) external view returns (uint256) {
         return ICompoundComet(compoundComet).balanceOf(account);
     }
-
-    // ═══════════════════════════════════════════════════════════════════
-    //                     UNISWAP V4 MODULE
-    // ═══════════════════════════════════════════════════════════════════
 
     /// @notice Swap tokens on Uniswap V4
     /// @param tokenIn Input token address
@@ -168,10 +146,6 @@ contract DeFiModules {
 
         emit UniswapSwapped(tokenIn, tokenOut, amountIn, amountOut);
     }
-
-    // ═══════════════════════════════════════════════════════════════════
-    //                          ADMIN
-    // ═══════════════════════════════════════════════════════════════════
 
     function updateProtocols(address _aave, address _compound, address _uniswap) external {
         require(msg.sender == admin, "DeFi: not admin");
