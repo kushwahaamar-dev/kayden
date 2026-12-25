@@ -23,35 +23,20 @@ import {
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import confetti from "canvas-confetti";
-import { motion, type Variants } from "framer-motion";
+import { motion } from "framer-motion";
+import { containerVariants, itemVariants } from "@/lib/motion";
 import { fetchProposals, fetchTreasuryBalance, NounsProposal } from "@/lib/nounsBuilder";
-
-const containerVariants: Variants = {
-    hidden: { opacity: 0 },
-    show: {
-        opacity: 1,
-        transition: { staggerChildren: 0.08, delayChildren: 0.1 },
-    },
-};
-
-const itemVariants: Variants = {
-    hidden: { opacity: 0, y: 16 },
-    show: {
-        opacity: 1,
-        y: 0,
-        transition: { type: "spring", stiffness: 120, damping: 18 },
-    },
-};
 
 export default function DashboardPage() {
     const { agents, loading: agentsLoading, stats } = useAllAgents();
     const { actions, isConnected, onNewAction } = useLiveActions();
     const [proposals, setProposals] = useState<NounsProposal[]>([]);
     const [treasury, setTreasury] = useState<number>(0);
+    const [govError, setGovError] = useState(false);
 
     useEffect(() => {
-        fetchProposals().then(setProposals).catch(() => {});
-        fetchTreasuryBalance().then(setTreasury).catch(() => {});
+        fetchProposals().then(setProposals).catch(() => setGovError(true));
+        fetchTreasuryBalance().then(setTreasury).catch(() => setGovError(true));
     }, []);
 
     useEffect(() => {
@@ -102,6 +87,11 @@ export default function DashboardPage() {
             </nav>
 
             <main className="max-w-7xl mx-auto px-6 py-10 space-y-10">
+                {govError && (
+                    <p className="text-sm text-amber-400">
+                        Couldn&apos;t load Nouns Builder data. Treasury and proposals shown below may be incomplete.
+                    </p>
+                )}
                 <motion.div
                     variants={containerVariants}
                     initial="hidden"

@@ -24,27 +24,11 @@ import {
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import confetti from "canvas-confetti";
-import { motion, type Variants } from "framer-motion";
+import { motion } from "framer-motion";
+import { containerVariants, itemVariants } from "@/lib/motion";
 import { Sparkline } from "@/components/magicui/sparkline";
 import { buildScheduleConfig } from "@/lib/hedera";
 import { CONTRACTS } from "@/lib/contracts";
-
-const containerVariants: Variants = {
-    hidden: { opacity: 0 },
-    show: {
-        opacity: 1,
-        transition: { staggerChildren: 0.08, delayChildren: 0.1 },
-    },
-};
-
-const itemVariants: Variants = {
-    hidden: { opacity: 0, y: 16 },
-    show: {
-        opacity: 1,
-        y: 0,
-        transition: { type: "spring", stiffness: 120, damping: 18 },
-    },
-};
 
 export default function AgentDetailPage() {
     const params = useParams();

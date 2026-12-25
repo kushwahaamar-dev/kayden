@@ -140,7 +140,11 @@ export default function LandingPage() {
 
     useEffect(() => {
         async function fetchStats() {
-            setLiveStats({ treasury: await fetchTreasuryBalance() });
+            try {
+                setLiveStats({ treasury: await fetchTreasuryBalance() });
+            } catch (err) {
+                console.error("Failed to fetch live treasury:", err);
+            }
         }
         fetchStats();
         const interval = setInterval(fetchStats, 60000);

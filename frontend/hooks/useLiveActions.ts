@@ -161,11 +161,11 @@ export function useLiveActions(agentId?: number, maxActions: number = 50) {
             if (baseActions.status === "fulfilled") initial.push(...baseActions.value);
 
             initial.sort((a, b) => b.timestamp - a.timestamp);
-            setActions(
-                initial
-                    .filter((action) => !agentId || action.agentId === agentId || action.source === "hedera")
-                    .slice(0, maxActions)
-            );
+            const shown = initial
+                .filter((action) => !agentId || action.agentId === agentId || action.source === "hedera")
+                .slice(0, maxActions);
+            latestActionRef.current = shown[0] ?? null;
+            setActions(shown);
             setIsConnected(true);
         }
 

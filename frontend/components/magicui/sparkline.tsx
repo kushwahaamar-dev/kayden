@@ -18,22 +18,23 @@ export const Sparkline = ({
     color = "#ffffff",
     className,
 }: SparklineProps) => {
-    const { path, gradientUrl } = useMemo(() => {
-        if (!data || data.length === 0) return { path: "", gradientUrl: "" };
+    const { path, gradientUrl, lastY } = useMemo(() => {
+        if (!data || data.length === 0) return { path: "", gradientUrl: "", lastY: 0 };
 
         const max = Math.max(...data.map((d) => d.value));
         const min = Math.min(...data.map((d) => d.value));
         const range = max - min || 1;
 
+        const yFor = (value: number) => height - ((value - min) / range) * height * 0.8 - height * 0.1; // 10% padding top/bottom
+
         const points = data.map((d, i) => {
-            const x = (i / (data.length - 1)) * width;
-            const y = height - ((d.value - min) / range) * height * 0.8 - height * 0.1; // 10% padding top/bottom
-            return `${x},${y}`;
+            const x = data.length > 1 ? (i / (data.length - 1)) * width : width;
+            return `${x},${yFor(d.value)}`;
         });
 
         const pathData = `M ${points.join(" L ")}`;
 
-        return { path: pathData, gradientUrl: `url(#sparkline-gradient)` };
+        return { path: pathData, gradientUrl: `url(#sparkline-gradient)`, lastY: yFor(data[data.length - 1].value) };
     }, [data, width, height]);
 
     return (
@@ -86,7 +87,7 @@ export const Sparkline = ({
                             delay: 2,
                         }}
                         cx={width}
-                        cy={height - ((data[data.length - 1].value - Math.min(...data.map((d) => d.value))) / (Math.max(...data.map((d) => d.value)) - Math.min(...data.map((d) => d.value)) || 1)) * height * 0.8 - height * 0.1}
+                        cy={lastY}
                         r="3"
                         fill={color}
                         filter="url(#glow)"

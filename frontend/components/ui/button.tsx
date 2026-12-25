@@ -66,6 +66,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
                     onMouseLeave={() => setIsHovered(false)}
                     {...props}
                 >
+                    {asChild ? props.children : (<>
                     {isHovered && (variant === "outline" || variant === "ghost" || variant === "secondary") && (
                         <div
                             className="pointer-events-none absolute -inset-px rounded-lg opacity-0 transition duration-300"
@@ -76,6 +77,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
                         />
                     )}
                     <span className="relative z-10 flex items-center gap-2">{props.children}</span>
+                    </>)}
                 </Comp>
             </motion.div>
         );

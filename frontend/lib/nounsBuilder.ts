@@ -60,65 +60,54 @@ function deriveState(p: any): NounsProposal["state"] {
 }
 
 export async function fetchProposals(): Promise<NounsProposal[]> {
-    try {
-        const response = await fetch(NOUNS_BUILDER_GRAPHQL_ENDPOINT, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ query: PROPOSALS_QUERY }),
-            next: { revalidate: 30 } // Cache for 30s
-        });
+    const response = await fetch(NOUNS_BUILDER_GRAPHQL_ENDPOINT, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ query: PROPOSALS_QUERY }),
+        next: { revalidate: 30 } // Cache for 30s
+    });
 
-        if (!response.ok) {
-            throw new Error(`Graph QL Error: ${response.statusText}`);
-        }
-
-        const json = await response.json();
-        const rawProposals = json.data?.proposals || [];
-
-        return rawProposals.map((p: any) => {
-            const title = p.title ? p.title : `Proposal #${p.proposalId}`;
-
-            return {
-                id: `prop-${p.proposalId.slice(0, 10)}`,
-                proposalHash: p.proposalId,
-                daoAddress: p.dao?.id || '',
-                proposer: p.proposer,
-                title: title,
-                description: p.description?.slice(0, 120) + "..." || "Live Decentralized Governance update from Nouns Builder smart contracts.",
-                state: deriveState(p),
-                forVotes: parseInt(p.forVotes) || 0,
-                againstVotes: parseInt(p.againstVotes) || 0,
-                abstainVotes: parseInt(p.abstainVotes) || 0,
-            };
-        });
-
-    } catch (e) {
-        console.error("Failed to fetch live Nouns Builder proposals:", e);
-        return [];
+    if (!response.ok) {
+        throw new Error(`Graph QL Error: ${response.statusText}`);
     }
+
+    const json = await response.json();
+    const rawProposals = json.data?.proposals || [];
+
+    return rawProposals.map((p: any) => {
+        const title = p.title ? p.title : `Proposal #${p.proposalId}`;
+
+        return {
+            id: `prop-${p.proposalId.slice(0, 10)}`,
+            proposalHash: p.proposalId,
+            daoAddress: p.dao?.id || '',
+            proposer: p.proposer,
+            title: title,
+            description: p.description ? p.description.slice(0, 120) + "..." : "Live Decentralized Governance update from Nouns Builder smart contracts.",
+            state: deriveState(p),
+            forVotes: parseInt(p.forVotes) || 0,
+            againstVotes: parseInt(p.againstVotes) || 0,
+            abstainVotes: parseInt(p.abstainVotes) || 0,
+        };
+    });
 }
 
 export async function fetchTreasuryBalance(): Promise<number> {
-    try {
-        // Querying live ETH balance of a Nouns Builder DAO treasury on Base via viem
-        const { createPublicClient, http, formatEther } = await import('viem');
-        const { base } = await import('viem/chains');
+    // Querying live ETH balance of a Nouns Builder DAO treasury on Base via viem
+    const { createPublicClient, http, formatEther } = await import('viem');
+    const { base } = await import('viem/chains');
 
-        const publicClient = createPublicClient({
-            chain: base,
-            transport: http()
-        });
+    const publicClient = createPublicClient({
+        chain: base,
+        transport: http()
+    });
 
-        // DAO Treasury Address on Base
-        const balanceWei = await publicClient.getBalance({
-            address: '0x72b052a9a830001ce202ad907e6eedd0b86c4a88'
-        });
+    // DAO Treasury Address on Base
+    const balanceWei = await publicClient.getBalance({
+        address: '0x72b052a9a830001ce202ad907e6eedd0b86c4a88'
+    });
 
-        return parseFloat(formatEther(balanceWei));
-    } catch (e) {
-        console.error("Failed to fetch live treasury:", e);
-        return 0;
-    }
+    return parseFloat(formatEther(balanceWei));
 }
